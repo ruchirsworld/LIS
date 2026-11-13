@@ -21,6 +21,8 @@ export interface NavFilter {
   range?: { from: string; to: string }
   /** HR: which section to open. */
   hrSection?: 'Imprest'
+  /** Projects: open this project. */
+  projectId?: string
   /** Approvals: whose pending claims to show. */
   supervisorId?: string
   /** DOM id of the section to scroll into view once the page has arrived. */

@@ -49,7 +49,7 @@ export function isTabVisible(tab: { roles: readonly string[] | null }, role: Nav
 // The menu. Seven places, in this order (Expenses, Procurement, Clients, Finance, Team, Reports); Settings sits apart at the bottom. The logo opens the Dashboard, so it has no menu item of
 // its own. Each module is one page with its own sub-tabs; the sub-tabs are the pages that used to be separate menu items, so
 // nothing was removed, only grouped.
-export type ModuleId = 'expenses' | 'procurement' | 'clients' | 'team' | 'finance' | 'reports' | 'settings'
+export type ModuleId = 'expenses' | 'procurement' | 'clients' | 'team' | 'projects' | 'finance' | 'reports' | 'settings'
 
 export interface NavModule {
   id: ModuleId
@@ -66,7 +66,9 @@ export const MODULES: readonly NavModule[] = [
   { id: 'procurement', label: 'Procurement', tabs: ['purchases', 'vendor'] },
   { id: 'clients', label: 'Clients', tabs: ['invoices', 'receipts'] },
   { id: 'finance', label: 'Finance', tabs: ['loans', 'capital', 'transfers', 'reconciliation'] },
-  { id: 'team', label: 'Team', tabs: ['hr', 'calendar', 'supervisor', 'projects'] },
+  { id: 'team', label: 'Team', tabs: ['hr', 'calendar', 'supervisor'] },
+  // Everything linked to one project in one place: billing, budget, expenses, purchases, invoices, crew and trips.
+  { id: 'projects', label: 'Projects', tabs: ['projects'] },
   { id: 'reports', label: 'Reports', tabs: ['reports'] },
   { id: 'settings', label: 'Settings', tabs: ['admin'] },
 ]

@@ -15,7 +15,8 @@ export function useStackedTables(rootRef: RefObject<HTMLElement | null>) {
       if (!headRow) return
       const headings: string[] = []
       for (const th of Array.from(headRow.cells)) {
-        const text = (th.textContent ?? '').trim()
+        // A sortable heading carries its sort arrow in the text; the card label is just the name.
+        const text = (th.textContent ?? '').replace(/[▲▼⇅]/g, '').trim()
         for (let i = 0; i < th.colSpan; i++) headings.push(text)
       }
       for (const body of Array.from(table.tBodies)) {

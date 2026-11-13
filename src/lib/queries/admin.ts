@@ -469,6 +469,20 @@ export function useSupervisorProjects(profileId: string | null) {
   })
 }
 
+/** The supervisors assigned to one project (the Project page lists them). */
+export function useProjectSupervisors(projectId: string | null) {
+  return useQuery({
+    queryKey: ['project-supervisors', projectId],
+    queryFn: async () => {
+      if (!projectId) return []
+      const { data, error } = await supabase.from('supervisor_projects').select('*').eq('project_id', projectId)
+      if (error) throw error
+      return data as SupervisorProjectRow[]
+    },
+    enabled: !!projectId,
+  })
+}
+
 export function useSetSupervisorProjects() {
   const qc = useQueryClient()
   return useMutation({
@@ -484,6 +498,7 @@ export function useSetSupervisorProjects() {
     },
     onSuccess: (_data, { profileId }) => {
       qc.invalidateQueries({ queryKey: ['supervisor-projects', profileId] })
+      qc.invalidateQueries({ queryKey: ['project-supervisors'] })
     },
   })
 }
