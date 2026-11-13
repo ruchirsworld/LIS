@@ -1,18 +1,22 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { KpiCard } from '../../components/ui'
+import { Button, KpiCard } from '../../components/ui'
+import { CurrencyInput } from '../../components/CurrencyInput'
+import { Modal } from '../../components/Modal'
+import { useAuth } from '../../lib/auth'
+import { getErrorMessage } from '../../lib/errors'
 import { RecordPanel } from '../reports/RecordPanel'
 import { ReportExportButtons } from '../reports/ReportExportButtons'
 import type { ExportSection } from '../../lib/export/report'
 import { useProjects, useClients, useVendors, useExpenseSubHeads, useStaff, useBankAccounts } from '../../lib/queries/masters'
-import { useProfiles, useProjectSupervisors } from '../../lib/queries/admin'
+import { useProfiles, useProjectSupervisors, useUpdateProject } from '../../lib/queries/admin'
 import { useExpenses } from '../../lib/queries/expenses'
 import { useVendorBills, useVendorBillPayments } from '../../lib/queries/purchases'
 import { useInvoices, useInvoicePayments } from '../../lib/queries/invoices'
 import { useAllStaffAttendance, useAllStaffProjectAssignments } from '../../lib/queries/teamTracking'
 import { useHolidays } from '../../lib/queries/hr'
 import { useTrips } from '../../lib/queries/trips'
-import { fmt, fmtDate } from '../../lib/calc/format'
+import { fmt, fmtDate, parseINR } from '../../lib/calc/format'
 import { billDue, billPaid, billTotal } from '../../lib/calc/vendorBills'
 import { dueAmount, effectiveStatus, gstAmt, netPayableExGst, tdsAmt, totalPaid } from '../../lib/calc/invoices'
 import { projectWageDays } from '../../lib/calc/projects'
@@ -49,11 +53,63 @@ function Card({ title, children, note }: { title: string; children: ReactNode; n
   )
 }
 
+/** Change the contract value and the budget of a project. Empty or zero clears the figure. */
+function EditFiguresModal({ project, onClose }: { project: { id: string; name: string; budget: number | null; value_ex_gst: number | null }; onClose: () => void }) {
+  const update = useUpdateProject()
+  const [contract, setContract] = useState(project.value_ex_gst != null ? String(project.value_ex_gst) : '0')
+  const [budget, setBudget] = useState(project.budget != null ? String(project.budget) : '0')
+  const [error, setError] = useState<string | null>(null)
+
+  async function save() {
+    setError(null)
+    try {
+      await update.mutateAsync({ id: project.id, patch: { value_ex_gst: parseINR(contract) || null, budget: parseINR(budget) || null } })
+      onClose()
+    } catch (err) {
+      setError(getErrorMessage(err, 'Could not save the changes.'))
+    }
+  }
+
+  return (
+    <Modal title={`${project.name}: contract value and budget`} onClose={onClose}>
+      <div className="form-grid">
+        <div className="field full">
+          <label>Contract value, excluding GST (₹)</label>
+          <CurrencyInput value={contract} onValueChange={setContract} />
+        </div>
+        <div className="field full">
+          <label>Budget (₹)</label>
+          <CurrencyInput value={budget} onValueChange={setBudget} />
+        </div>
+        <div className="note full" style={{ margin: 0 }}>
+          The contract value is what the client agreed to pay, before GST. The budget is the most you plan to spend on the project. Leave a figure at 0 to clear it.
+        </div>
+        {error && (
+          <div className="note full" style={{ color: 'var(--red)', margin: 0 }}>
+            {error}
+          </div>
+        )}
+        <div className="field full" style={{ display: 'flex', gap: 8 }}>
+          <Button type="button" disabled={update.isPending} onClick={() => void save()}>
+            {update.isPending ? 'Saving…' : 'Save'}
+          </Button>
+          <Button type="button" variant="secondary" disabled={update.isPending} onClick={onClose}>
+            Cancel
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
 export function ProjectHub({ project }: { project: NonNullable<ReturnType<typeof useProjects>['data']>[number] }) {
   const id = project.id
   const today = todayStr()
   const [tab, setTab] = useState<HubTab>('overview')
   const [openRecord, setOpenRecord] = useState<{ table: string; id: string } | null>(null)
+  // Only an Admin changes the contract value and the budget.
+  const isAdmin = useAuth().profile?.role === 'admin'
+  const [editingFigures, setEditingFigures] = useState(false)
 
   const { data: clients } = useClients()
   const { data: vendors } = useVendors()
@@ -256,7 +312,14 @@ export function ProjectHub({ project }: { project: NonNullable<ReturnType<typeof
             {supervisors.length > 0 && <span>Supervisor: {supervisors.map((s) => s.name).join(', ')}</span>}
           </div>
         </div>
-        <ReportExportButtons title={project.name} sections={exportSections} range={null} iconOnly />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {isAdmin && (
+            <Button type="button" variant="secondary" onClick={() => setEditingFigures(true)}>
+              Edit contract value and budget
+            </Button>
+          )}
+          <ReportExportButtons title={project.name} sections={exportSections} range={null} iconOnly />
+        </div>
       </header>
 
       <div className="hub-kpis">
@@ -292,7 +355,11 @@ export function ProjectHub({ project }: { project: NonNullable<ReturnType<typeof
               <Bar value={budget.utilised} of={budget.budget ?? 0} tone={budget.tone} />
             </div>
           )}
-          {budget.pct === null && <div className="note" style={{ marginTop: 8 }}>No budget is set for this project. Add one under Admin, then Projects, to track how much of it is used.</div>}
+          {budget.pct === null && (
+            <div className="note" style={{ marginTop: 8 }}>
+              No budget is set for this project.{isAdmin ? ' Use "Edit contract value and budget" above to add one and track how much of it is used.' : ''}
+            </div>
+          )}
         </div>
       </div>
 
@@ -458,6 +525,8 @@ export function ProjectHub({ project }: { project: NonNullable<ReturnType<typeof
       {tab === 'invoices' && <InvoicesTab invoices={invoices} payments={invoicePayments} bankName={bankName} />}
       {tab === 'team' && <TeamTab supervisors={supervisors} crew={crew} defaultStaff={defaultStaff} />}
       {tab === 'trips' && <TripsTab trips={trips} tripTotal={tripSpent} travelerName={personName} />}
+
+      {editingFigures && <EditFiguresModal project={project} onClose={() => setEditingFigures(false)} />}
 
       {openRecord &&
         createPortal(
