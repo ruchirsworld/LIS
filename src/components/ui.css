@@ -3779,3 +3779,126 @@ button.hub-row:hover {
     align-items: center;
   }
 }
+
+/* ===== Vendor bills: money line in the opened row ===== */
+.vbill-money {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-bottom: 10px;
+  font-size: var(--text-label, 13px);
+  color: var(--muted);
+}
+.vbill-money strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.vbill-money strong.amt-due {
+  color: var(--red);
+}
+
+/* ===== Vendor bills as short cards (a phone, or half a laptop screen) =====
+   Row 1: vendor and total. Row 2: date and a one-line detail. The arrow opens everything else; the menu sits under it. */
+@media (max-width: 900px) {
+  .table-scroll:has(> table.vbill-table) {
+    max-height: none;
+    overflow: visible;
+    border: none;
+  }
+  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'vendor vendor total arrow'
+      'date detail detail menu';
+    align-items: center;
+    gap: 2px 10px;
+    padding: 8px 8px 8px 12px;
+  }
+  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td {
+    display: block;
+    position: static;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    text-align: left;
+  }
+  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td::before {
+    content: none !important;
+  }
+  /* Ref ID, Paid and Due are read after opening the row. */
+  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(2),
+  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(7),
+  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(8) {
+    display: none;
+  }
+  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(3) {
+    grid-area: vendor;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(6) {
+    grid-area: total;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+  }
+  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(5) {
+    grid-area: date;
+    font-size: var(--text-label, 13px);
+    font-weight: 400;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(4) {
+    grid-area: detail;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-label, 13px);
+    color: var(--muted);
+  }
+  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(4) > .retention-note {
+    display: none;
+  }
+  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(1) {
+    position: static;
+    grid-area: arrow;
+    justify-self: end;
+  }
+  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(9) {
+    position: static;
+    grid-area: menu;
+    justify-self: end;
+  }
+}
+@media (max-width: 900px) {
+  /* Small buttons keep each card to two lines. */
+  table.data.data.vbill-table.vbill-table > tbody > tr > td > .row-expand-btn,
+  table.data.data.vbill-table.vbill-table > tbody > tr > td > .row-menu > button {
+    width: 36px;
+    height: 32px;
+    min-width: 0;
+    min-height: 0;
+  }
+}
+@media (max-width: 900px) {
+  /* The opened row (details, payments, payment form) reads top to bottom. */
+  table.data.data.vbill-table.vbill-table > tbody > tr.pay-form-row > td {
+    display: block;
+    text-align: left;
+  }
+}
+.pay-history-delete {
+  color: var(--red);
+  margin-left: 12px;
+}
+@media (max-width: 900px) {
+  .pay-history-edit {
+    min-height: 32px;
+    font-size: 13px;
+  }
+}

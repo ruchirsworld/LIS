@@ -17,6 +17,7 @@ import { useActivityFeed, useEntryRemarks, type FeedRow } from '../../lib/querie
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { RowMenu } from '../../components/RowMenu'
 import { RecordPanel } from './RecordPanel'
+import { useRemoveVendorPayment } from '../purchases/useRemoveVendorPayment'
 import { EditEntryModal } from './EditEntryModal'
 import { confirmAction } from '../../lib/feedback'
 import { refreshAfterTrash, trashRecord, type TrashTable } from '../../lib/queries/trash'
@@ -90,9 +91,15 @@ export function ActivityByUserReport() {
   const [editingRow, setEditingRow] = useState<FeedRow | null>(null)
   const queryClient = useQueryClient()
   const TRASHABLE = ['expenses', 'expense_reimbursements', 'capital_transactions', 'transfers', 'other_receipts', 'loans', 'loan_payments']
-  const canDelete = (r: FeedRow) => isAdmin && TRASHABLE.includes(r.source_table)
+  const removeVendorPayment = useRemoveVendorPayment()
+  // A vendor payment has no Trash: it is deleted for good, after its own warning.
+  const canDelete = (r: FeedRow) => isAdmin && (TRASHABLE.includes(r.source_table) || r.source_table === 'vendor_bill_payments')
 
   async function deleteRow(r: FeedRow) {
+    if (r.source_table === 'vendor_bill_payments') {
+      await removeVendorPayment(r.source_id)
+      return
+    }
     const ok = await confirmAction({
       title: 'Delete this entry?',
       message: `${r.display_id ?? 'This entry'}${r.amount === null ? '' : ` of ${fmt(r.amount)}`} dated ${fmtDate(r.activity_date)}. It moves to the Trash and can be restored.`,

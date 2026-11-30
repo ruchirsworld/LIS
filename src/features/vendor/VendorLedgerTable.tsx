@@ -9,7 +9,9 @@ import { usePagination } from '../../lib/usePagination'
 import { TableSearch, matchesSearch } from '../../components/TableSearch'
 import { ReportExportButtons } from '../reports/ReportExportButtons'
 import type { ExportSection } from '../../lib/export/report'
-import { useVendorBills, useVendorBillPayments, useDeleteVendorBillPayment } from '../../lib/queries/purchases'
+import { useVendorBills, useVendorBillPayments } from '../../lib/queries/purchases'
+import { useRemoveVendorPayment } from '../purchases/useRemoveVendorPayment'
+import { useAuth } from '../../lib/auth'
 import { fmt, fmtDate } from '../../lib/calc/format'
 import { billTotal } from '../../lib/calc/vendorBills'
 import { VendorBillPaymentForm } from '../purchases/VendorBillPaymentForm'
@@ -36,7 +38,9 @@ interface LedgerRow {
 export function VendorLedgerTable({ vendorId }: { vendorId: string }) {
   const { data: bills, isLoading: billsLoading } = useVendorBills(null)
   const { data: allPayments, isLoading: paymentsLoading } = useVendorBillPayments()
-  const deletePayment = useDeleteVendorBillPayment()
+  const removePayment = useRemoveVendorPayment()
+  // Deleting a payment is for Admin only.
+  const isAdmin = useAuth().profile?.role === 'admin'
 
   const [editingPayment, setEditingPayment] = useState<VendorBillPayment | null>(null)
 
@@ -176,7 +180,7 @@ export function VendorLedgerTable({ vendorId }: { vendorId: string }) {
                       <RowMenu
                         items={[
                           { label: 'Edit', onClick: () => setEditingPayment(r.payment) },
-                          { label: 'Remove', onClick: () => deletePayment.mutate(r.payment!.id) },
+                          ...(isAdmin ? [{ label: 'Delete', onClick: () => void removePayment(r.payment!.id) }] : []),
                         ]}
                       />
                     )}

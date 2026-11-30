@@ -22,6 +22,8 @@ import { RecordRow, useOpenRows } from '../../components/RecordRow'
 import { Modal } from '../../components/Modal'
 import { RecordDetails } from '../reports/RecordDetailModal'
 import { VendorBillForm } from './VendorBillForm'
+import { useRemoveVendorPayment } from './useRemoveVendorPayment'
+import { useAuth } from '../../lib/auth'
 import { confirmAction } from '../../lib/feedback'
 import { clientLabel, clientFullName } from '../../lib/labels'
 import type { Database } from '../../types/database'
@@ -39,6 +41,9 @@ export function VendorBillTable() {
   const { data: subHeads } = useExpenseSubHeads()
   const { data: billItems } = useVendorBillItems()
   const deleteBill = useDeleteVendorBill()
+  const removePayment = useRemoveVendorPayment()
+  // Deleting a payment is for Admin only.
+  const isAdmin = useAuth().profile?.role === 'admin'
   const [payFormId, setPayFormId] = useState<string | null>(null)
   const openRows = useOpenRows()
   const [editingBill, setEditingBill] = useState<VendorBill | null>(null)
@@ -213,7 +218,7 @@ export function VendorBillTable() {
       )}
 
       <TableScroll>
-        <table className="data">
+        <table className="data vbill-table">
           <thead>
             <tr>
               <th></th>
@@ -260,6 +265,21 @@ export function VendorBillTable() {
                     colSpan={9}
                     details={
                       <>
+                        {/* On a phone the card shows only vendor, date, total and detail, so the rest is read here. */}
+                        <div className="vbill-money">
+                          <span>
+                            Ref <strong>{b.display_id ?? '—'}</strong>
+                          </span>
+                          <span>
+                            Total <strong>{fmt(billTotal(b))}</strong>
+                          </span>
+                          <span>
+                            Paid <strong>{fmt(paid)}</strong>
+                          </span>
+                          <span>
+                            Due <strong className={rawDue > 0.005 ? 'amt-due' : undefined}>{fmt(rawDue)}</strong>
+                          </span>
+                        </div>
                         <RecordDetails sourceTable="vendor_bills" sourceId={b.id} />
                         {b.receipt_path && (
                           <div style={{ marginTop: 10 }}>
@@ -279,6 +299,11 @@ export function VendorBillTable() {
                                 {showEditList && p.payment_mode !== 'Advance' && (
                                   <button type="button" className="pay-history-edit" onClick={() => openEditPayment(b.id, p)}>
                                     Edit
+                                  </button>
+                                )}
+                                {isAdmin && p.payment_mode !== 'Advance' && (
+                                  <button type="button" className="pay-history-edit pay-history-delete" onClick={() => void removePayment(p.id)}>
+                                    Delete
                                   </button>
                                 )}
                               </div>

@@ -1,6 +1,6 @@
 # LIS changes since v2.0.1
 
-Version 2.0.1 was released on 3 September 2026. This list covers everything after it, up to 3.0.22. It is put together from the project history, grouped by area. Version numbers are shown where a release carried one.
+Version 2.0.1 was released on 3 September 2026. This list covers everything after it, up to 3.0.23. It is put together from the project history, grouped by area. Version numbers are shown where a release carried one.
 
 ## 2.0.2 – 2.0.3 (3 – 4 September)
 
@@ -180,6 +180,11 @@ Version 2.0.1 was released on 3 September 2026. This list covers everything afte
 ## 2.1.26 (17 October): sticky trip rows, and records grouped by month
 - **Trip Records:** while you scroll through an opened trip's entries, the table header, the trip's own row and the entries heading (with the spend split and + Add expense) stay at the top; they let go when the trip ends. The entries have a Remarks column after the sub-head.
 - **Admin and Project expense records, and Activity by user,** are grouped by month (a bold grey bar with the count and total) and, inside a month, by date. Both can be folded. Each date group is blue or green in turn, and its rows alternate a lighter and a slightly deeper tint; reimbursements stay amber. Month and day totals cover everything in them, not only the current page.
+
+## 3.0.23 (30 November): vendor bills on a phone, deleting vendor payments
+- Vendor bills on a phone: each bill is a short two-line card (vendor and total; date and a one-line description). The arrow opens everything else, starting with the Ref ID, Total, Paid and Due, then the bill details, receipt and payments.
+- Admin can delete a payment to a vendor from the bill records (open the bill), the payment records, the vendor ledger and Activity by user. It asks first; the bill shows the amount as due again, the accounting entry is removed, and any reimbursement recorded against the payment goes with it. It cannot be undone. Payments made automatically from an advance are changed through the advance or the bill.
+- Fixed: the vendor ledger's "Remove" deleted a payment immediately, without asking, and was offered to CXO as well. It is now "Delete", for Admin only, with the same warning.
 
 ## 3.0.22 (13 November): edit contract value and budget on the Project page
 - The Project page has an "Edit contract value and budget" button (Admin only). It opens a popup to change either figure; a figure left at 0 is cleared. The page, its budget bar and the dashboard figures update straight away.

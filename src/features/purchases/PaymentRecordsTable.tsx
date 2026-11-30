@@ -6,13 +6,13 @@ import { TableScroll } from '../../components/TableScroll'
 import { RecordRow, useOpenRows } from '../../components/RecordRow'
 import { Modal } from '../../components/Modal'
 import { RecordDetails } from '../reports/RecordDetailModal'
-import { confirmAction } from '../../lib/feedback'
 import { useSort } from '../../lib/useSort'
 import { usePagination } from '../../lib/usePagination'
 import { TableSearch, matchesSearch } from '../../components/TableSearch'
 import { ReportExportButtons } from '../reports/ReportExportButtons'
 import type { ExportSection } from '../../lib/export/report'
-import { useVendorBills, useVendorBillPayments, useDeleteVendorBillPayment } from '../../lib/queries/purchases'
+import { useVendorBills, useVendorBillPayments } from '../../lib/queries/purchases'
+import { useRemoveVendorPayment } from './useRemoveVendorPayment'
 import { useVendors } from '../../lib/queries/masters'
 import { fmt, fmtDate } from '../../lib/calc/format'
 import { VendorBillPaymentForm } from './VendorBillPaymentForm'
@@ -24,22 +24,12 @@ export function PaymentRecordsTable() {
   const { data: payments, isLoading } = useVendorBillPayments()
   const { data: bills } = useVendorBills(null)
   const { data: vendors } = useVendors()
-  const deletePayment = useDeleteVendorBillPayment()
+  const removePayment = useRemoveVendorPayment()
 
   const openRows = useOpenRows()
   const [vendorId, setVendorId] = useState('')
   const [search, setSearch] = useState('')
   const [editingPayment, setEditingPayment] = useState<VendorBillPayment | null>(null)
-
-  async function removePayment(p: VendorBillPayment) {
-    const ok = await confirmAction({
-      title: 'Delete payment',
-      message: `Delete payment ${p.display_id ?? ''} of ${fmt(p.amount)} dated ${fmtDate(p.date)}? This cannot be undone.`,
-      confirmLabel: 'Delete',
-      danger: true,
-    })
-    if (ok) deletePayment.mutate(p.id)
-  }
 
   const billOf = (p: VendorBillPayment) => bills?.find((b) => b.id === p.bill_id)
   const vendorOf = (p: VendorBillPayment) => {
@@ -147,7 +137,7 @@ export function PaymentRecordsTable() {
                     details={<RecordDetails sourceTable="vendor_bill_payments" sourceId={p.id} />}
                     // A payment made automatically from an advance is changed through the advance or the bill, not here.
                     onEdit={p.payment_mode === 'Advance' ? undefined : () => setEditingPayment(p)}
-                    onDelete={p.payment_mode === 'Advance' ? undefined : () => void removePayment(p)}
+                    onDelete={p.payment_mode === 'Advance' ? undefined : () => void removePayment(p.id)}
                     className={p.payment_mode === 'Reimbursement' ? 'row-reimb' : undefined}
                     title={p.payment_mode === 'Reimbursement' ? 'Recorded as reimbursement' : undefined}
                   >

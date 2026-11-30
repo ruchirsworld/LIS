@@ -160,12 +160,16 @@ export function useDeleteVendorBillPayment() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('vendor_bill_payments').delete().eq('id', id)
+      // Asking for the deleted row back shows when nothing was removed (for example, no permission).
+      const { data, error } = await supabase.from('vendor_bill_payments').delete().eq('id', id).select('id')
       if (error) throw error
+      if (!data?.length) throw new Error('The payment was not deleted. You may not have permission, or it was already removed.')
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['vendor_bill_payments'] })
-      qc.invalidateQueries({ queryKey: ['dashboard-kpis'] })
+      // Its reimbursements go with it and the books change, so everything that reads those refetches too.
+      invalidateAfterAdvance(qc)
+      qc.invalidateQueries({ queryKey: ['expense_reimbursements'] })
+      qc.invalidateQueries({ queryKey: ['activity_feed'] })
     },
   })
 }
