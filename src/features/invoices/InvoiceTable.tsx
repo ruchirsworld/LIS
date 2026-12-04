@@ -234,7 +234,7 @@ export function InvoiceTable() {
       )}
 
       <TableScroll>
-        <table className="data">
+        <table className="data compact-list">
           <thead>
             <tr>
               <th></th>
@@ -315,7 +315,7 @@ export function InvoiceTable() {
                     details={
                       <>
                         <RecordDetails sourceTable="invoices" sourceId={inv.id} />
-                        <table className="data" style={{ marginTop: 10, width: '100%', tableLayout: 'fixed' }}>
+                        <table className="data keep-table" style={{ marginTop: 10, width: '100%', tableLayout: 'fixed' }}>
                           <tbody>
                             <tr>
                               <th style={{ width: '38%', textAlign: 'left', fontWeight: 600 }}>Project</th>

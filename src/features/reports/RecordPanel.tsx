@@ -1,3 +1,4 @@
+import { RowFacts, type RowFact } from '../../components/RowFacts'
 import { useQuery } from '@tanstack/react-query'
 import { SidePanel } from '../../components/SidePanel'
 import { Button, StatusTag } from '../../components/ui'
@@ -28,7 +29,10 @@ export function RecordPanel({
   onClose,
   onEdit,
   onDelete,
+  facts,
 }: {
+  /** What the list row shows (used on a phone, where the card hides most columns). */
+  facts?: RowFact[]
   sourceTable: string
   sourceId: string
   onClose: () => void
@@ -108,6 +112,7 @@ export function RecordPanel({
         </>
       }
     >
+      {facts && <RowFacts facts={facts} />}
       <RecordDetails sourceTable={sourceTable} sourceId={sourceId} />
     </SidePanel>
   )

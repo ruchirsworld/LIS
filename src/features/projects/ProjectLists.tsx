@@ -135,7 +135,7 @@ export function ExpensesTab({
         <Empty>{all.length === 0 ? 'No expenses recorded for this project yet.' : 'Nothing matches.'}</Empty>
       ) : (
         <div className="table-scroll">
-          <table className="data">
+          <table className="data compact-list">
             <thead>
               <tr>
                 <th></th>
@@ -248,7 +248,7 @@ export function PurchasesTab({
         <Empty>{bills.length === 0 ? 'No purchases recorded for this project yet.' : 'Nothing matches.'}</Empty>
       ) : (
         <div className="table-scroll">
-          <table className="data">
+          <table className="data compact-list">
             <thead>
               <tr>
                 <th></th>
@@ -347,7 +347,7 @@ export function InvoicesTab({
           <Empty>{invoices.length === 0 ? 'No invoices raised for this project yet.' : 'Nothing matches.'}</Empty>
         ) : (
           <div className="table-scroll">
-            <table className="data">
+            <table className="data compact-list">
               <thead>
                 <tr>
                   <th></th>
@@ -406,7 +406,7 @@ export function InvoicesTab({
           <Empty>No payments received against this project's invoices yet.</Empty>
         ) : (
           <div className="table-scroll">
-            <table className="data">
+            <table className="data compact-list">
               <thead>
                 <tr>
                   <th></th>
@@ -563,7 +563,7 @@ export function TripsTab({ trips, tripTotal, travelerName }: { trips: TripRowT[]
         <Empty>No trips are linked to this project.</Empty>
       ) : (
         <div className="table-scroll">
-          <table className="data">
+          <table className="data compact-list">
             <thead>
               <tr>
                 <th></th>

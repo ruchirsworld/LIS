@@ -88,7 +88,7 @@ export function CapitalTable() {
       </div>
 
       <TableScroll>
-        <table className="data">
+        <table className="data compact-list">
           <thead>
             <tr>
               <th></th>

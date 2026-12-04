@@ -830,7 +830,7 @@ export function SalarySection() {
           </div>
         </div>
         <div className="table-scroll">
-          <table className="data">
+          <table className="data compact-list">
             <thead>
               <tr>
                 <th></th>
@@ -891,7 +891,7 @@ export function SalarySection() {
           </div>
         </div>
         <div className="table-scroll">
-          <table className="data">
+          <table className="data compact-list">
             <thead>
               <tr>
                 <th></th>
@@ -948,7 +948,7 @@ export function SalarySection() {
           </div>
         </div>
         <div className="table-scroll">
-          <table className="data">
+          <table className="data compact-list">
             <thead>
               <tr>
                 <th></th>

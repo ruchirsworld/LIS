@@ -191,7 +191,7 @@ export function RecordDetails({ sourceTable, sourceId, recordedBy }: { sourceTab
       {row && (
         <>
           <div>
-            <table className="data" style={{ width: '100%', tableLayout: 'fixed' }}>
+            <table className="data keep-table" style={{ width: '100%', tableLayout: 'fixed' }}>
               <tbody>
                 {entries.map((x) => (
                   <tr key={x.key}>
@@ -227,7 +227,7 @@ export function RecordDetails({ sourceTable, sourceId, recordedBy }: { sourceTab
                 Items on this bill
               </div>
               <div>
-                <table className="data" style={{ width: '100%', tableLayout: 'fixed' }}>
+                <table className="data keep-table" style={{ width: '100%', tableLayout: 'fixed' }}>
                   <thead>
                     <tr>
                       <th>Item</th>

@@ -248,7 +248,7 @@ export function OtherReceiptsSection() {
         <ReportExportButtons title="Other money received" sections={sections} range={range} iconOnly style={{ marginTop: 0 }} />
       </div>
       <TableScroll>
-        <table className="data">
+        <table className="data compact-list">
           <thead>
             <tr>
               <th></th>

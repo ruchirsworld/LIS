@@ -362,7 +362,7 @@ export function ExpenseTable({
       )}
 
       <TableScroll>
-        <table className="data table-compact">
+        <table className="data table-compact compact-list">
           <thead>
             <tr>
               <th>

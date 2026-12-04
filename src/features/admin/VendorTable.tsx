@@ -76,7 +76,7 @@ export function VendorTable({ onEdit }: { onEdit: (vendor: Vendor) => void }) {
         <ReportExportButtons title="Vendors" sections={exportSections} range={null} iconOnly style={{ marginTop: 0 }} />
       </div>
       <TableScroll>
-      <table className="data">
+      <table className="data compact-list">
         <thead>
           <tr>
             <th></th>

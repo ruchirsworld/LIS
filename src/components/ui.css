@@ -3780,42 +3780,37 @@ button.hub-row:hover {
   }
 }
 
-/* ===== Vendor bills: money line in the opened row ===== */
-.vbill-money {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  margin-bottom: 10px;
-  font-size: var(--text-label, 13px);
-  color: var(--muted);
+/* ===== Record lists as short cards (a phone, or half a laptop screen) =====
+   Row 1: who or what, and the amount. Row 2: the date and a short detail. The arrow opens everything else; the menu sits under it.
+   useStackedTables says which cell goes where (data-slot); cells with no place are read after opening the row. */
+.row-facts {
+  display: none;
 }
-.vbill-money strong {
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-.vbill-money strong.amt-due {
-  color: var(--red);
-}
-
-/* ===== Vendor bills as short cards (a phone, or half a laptop screen) =====
-   Row 1: vendor and total. Row 2: date and a one-line detail. The arrow opens everything else; the menu sits under it. */
 @media (max-width: 900px) {
-  .table-scroll:has(> table.vbill-table) {
+  .table-scroll:has(> table.compact-list) {
     max-height: none;
     overflow: visible;
     border: none;
   }
-  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) {
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'vendor vendor total arrow'
+      'title title amount arrow'
       'date detail detail menu';
     align-items: center;
-    gap: 2px 10px;
+    column-gap: 10px;
+    row-gap: 2px;
     padding: 8px 8px 8px 12px;
   }
-  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td {
+  /* A list with a tick box keeps it at the start of the card. */
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card]:has(> td[data-slot='lead']) {
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'lead title title amount arrow'
+      'lead date detail detail menu';
+  }
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td {
     display: block;
     position: static;
     min-width: 0;
@@ -3823,37 +3818,42 @@ button.hub-row:hover {
     padding: 0;
     text-align: left;
   }
-  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td::before {
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td::before {
     content: none !important;
   }
-  /* Ref ID, Paid and Due are read after opening the row. */
-  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(2),
-  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(7),
-  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(8) {
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot=''] {
     display: none;
   }
-  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(3) {
-    grid-area: vendor;
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='lead'] {
+    grid-area: lead;
+    align-self: center;
+  }
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='title'] {
+    grid-area: title;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
     font-size: 15px;
     font-weight: 600;
     overflow-wrap: anywhere;
   }
-  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(6) {
-    grid-area: total;
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='amount'] {
+    grid-area: amount;
     font-size: 15px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     text-align: right;
   }
-  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(5) {
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='date'] {
     grid-area: date;
     font-size: var(--text-label, 13px);
     font-weight: 400;
     color: var(--muted);
     white-space: nowrap;
   }
-  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(4) {
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='detail'] {
     grid-area: detail;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -3861,35 +3861,49 @@ button.hub-row:hover {
     font-size: var(--text-label, 13px);
     color: var(--muted);
   }
-  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(4) > .retention-note {
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='title'] > .retention-note,
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='detail'] > .retention-note,
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='amount'] > .retention-note,
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='date'] > .retention-note {
     display: none;
   }
-  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(1) {
-    position: static;
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='arrow'] {
     grid-area: arrow;
     justify-self: end;
+    width: auto !important;
   }
-  table.data.data.vbill-table.vbill-table > tbody > tr:has(> td:nth-child(9)) > td:nth-child(9) {
-    position: static;
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='menu'] {
     grid-area: menu;
     justify-self: end;
+    width: auto !important;
   }
-}
-@media (max-width: 900px) {
-  /* Small buttons keep each card to two lines. */
-  table.data.data.vbill-table.vbill-table > tbody > tr > td > .row-expand-btn,
-  table.data.data.vbill-table.vbill-table > tbody > tr > td > .row-menu > button {
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td > .row-expand-btn,
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td > .row-menu > button {
     width: 36px;
     height: 32px;
     min-width: 0;
     min-height: 0;
   }
-}
-@media (max-width: 900px) {
-  /* The opened row (details, payments, payment form) reads top to bottom. */
-  table.data.data.vbill-table.vbill-table > tbody > tr.pay-form-row > td {
+  /* The opened row (details, payments, forms) reads top to bottom. */
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr.pay-form-row > td {
     display: block;
     text-align: left;
+  }
+  .row-facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 14px;
+    margin: 0 0 12px;
+    font-size: var(--text-label, 13px);
+  }
+  .row-facts dt {
+    color: var(--muted);
+  }
+  .row-facts dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
   }
 }
 .pay-history-delete {
@@ -3900,5 +3914,47 @@ button.hub-row:hover {
   .pay-history-edit {
     min-height: 32px;
     font-size: 13px;
+  }
+}
+@media (max-width: 900px) {
+  /* A small key and value table inside an opened row stays a table: the card rules of the list around it do not reach it. */
+  table.data.data table.data.data.keep-table {
+    display: table;
+    width: 100%;
+  }
+  table.data.data table.data.data.keep-table > tbody {
+    display: table-row-group;
+  }
+  table.data.data table.data.data.keep-table > thead {
+    display: table-header-group;
+  }
+  table.data.data table.data.data.keep-table > tbody > tr,
+  table.data.data table.data.data.keep-table > thead > tr {
+    display: table-row;
+    position: static;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+  }
+  table.data.data table.data.data.keep-table > tbody > tr > th,
+  table.data.data table.data.data.keep-table > tbody > tr > td,
+  table.data.data table.data.data.keep-table > thead > tr > th {
+    display: table-cell;
+    position: static;
+    padding: 6px 6px 6px 0;
+    border-bottom: 1px solid var(--border) !important;
+    text-align: left;
+    font-size: var(--text-label, 13px);
+  }
+}
+@media (max-width: 900px) {
+  /* A coloured edge keeps unpaid and overdue records easy to spot on the short cards. */
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card].row-due {
+    border-left: 3px solid var(--pending, #d9902b);
+  }
+  table.data.data.compact-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card].row-overdue {
+    border-left: 3px solid var(--red);
   }
 }

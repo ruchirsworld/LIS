@@ -218,7 +218,7 @@ export function VendorBillTable() {
       )}
 
       <TableScroll>
-        <table className="data vbill-table">
+        <table className="data compact-list">
           <thead>
             <tr>
               <th></th>
@@ -265,21 +265,6 @@ export function VendorBillTable() {
                     colSpan={9}
                     details={
                       <>
-                        {/* On a phone the card shows only vendor, date, total and detail, so the rest is read here. */}
-                        <div className="vbill-money">
-                          <span>
-                            Ref <strong>{b.display_id ?? '—'}</strong>
-                          </span>
-                          <span>
-                            Total <strong>{fmt(billTotal(b))}</strong>
-                          </span>
-                          <span>
-                            Paid <strong>{fmt(paid)}</strong>
-                          </span>
-                          <span>
-                            Due <strong className={rawDue > 0.005 ? 'amt-due' : undefined}>{fmt(rawDue)}</strong>
-                          </span>
-                        </div>
                         <RecordDetails sourceTable="vendor_bills" sourceId={b.id} />
                         {b.receipt_path && (
                           <div style={{ marginTop: 10 }}>

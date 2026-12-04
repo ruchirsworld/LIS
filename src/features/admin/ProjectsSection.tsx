@@ -306,7 +306,7 @@ export function ProjectsSection() {
         <ReportExportButtons title="Projects" sections={exportSections} range={null} iconOnly style={{ marginTop: 0 }} />
       </div>
       <TableScroll>
-        <table className="data">
+        <table className="data compact-list">
           <thead>
             <tr>
               <th></th>

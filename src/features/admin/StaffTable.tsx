@@ -73,7 +73,7 @@ export function StaffTable({ onEdit }: { onEdit: (staff: Staff) => void }) {
         <ReportExportButtons title="Staff" sections={exportSections} range={null} iconOnly style={{ marginTop: 0 }} />
       </div>
       <TableScroll>
-        <table className="data">
+        <table className="data compact-list">
           <thead>
             <tr>
               <th></th>
