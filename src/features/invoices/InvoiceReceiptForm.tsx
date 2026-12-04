@@ -7,6 +7,7 @@ import { useInvoices, useInvoicePayments, useCreateInvoicePayment } from '../../
 import { dueAmount, retentionHeld, isRetentionReleaseDue } from '../../lib/calc/invoices'
 import { fmt, fmtDate, parseINR } from '../../lib/calc/format'
 import { clientLabel } from '../../lib/labels'
+import { pickedTotal, splitReceipt, type SplitRow } from '../../lib/calc/receiptSplit'
 
 const CASH = 'cash'
 const BANK_ORDER = ['Kotak', 'CBI']
@@ -35,7 +36,10 @@ export function InvoiceReceiptForm() {
   const cbiAccountId = sortedBankAccounts.find((a) => a.name.trim().toLowerCase() === 'cbi')?.id ?? CASH
 
   const [clientId, setClientId] = useState('')
-  const [invoiceId, setInvoiceId] = useState('')
+  // The invoices this receipt is for. None ticked means oldest due first.
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
+  // Ticking invoices fills in their total, until the amount is typed by hand.
+  const [amountTyped, setAmountTyped] = useState(false)
   const [date, setDate] = useState(todayStr())
   const [amount, setAmount] = useState('0')
   const [accountId, setAccountId] = useState(CASH)
@@ -52,8 +56,6 @@ export function InvoiceReceiptForm() {
     setAccountId(cbiAccountId)
   }, [cbiAccountId])
 
-  // If the user picks a specific invoice, the receipt applies to that one.
-  // Otherwise, the oldest outstanding invoice for the client absorbs it (FIFO).
   const clientOpenInvoices = (invoices ?? [])
     .filter((inv) => inv.client_id === clientId)
     .map((inv) => {
@@ -65,13 +67,33 @@ export function InvoiceReceiptForm() {
     })
     .filter((row) => row.due > 0)
     .sort((a, b) => (a.invoice.invoice_date ?? '9999-99-99').localeCompare(b.invoice.invoice_date ?? '9999-99-99'))
-  const target = invoiceId
-    ? clientOpenInvoices.find((row) => row.invoice.id === invoiceId)
-    : clientOpenInvoices[0]
+  const splitRows: SplitRow[] = clientOpenInvoices.map((r) => ({ invoiceId: r.invoice.id, collectible: r.collectible, releasable: r.releasable }))
+  const tickedTotal = pickedTotal(splitRows, picked)
+  const typed = parseINR(amount)
+  // What each invoice would receive from the amount entered.
+  const preview = splitReceipt(typed, splitRows, picked)
+  const gets = (id: string) => preview.filter((p) => p.invoiceId === id).reduce((sum, p) => sum + p.amount, 0)
+  const spill = picked.size > 0 ? preview.filter((p) => !picked.has(p.invoiceId) && !p.extra).reduce((sum, p) => sum + p.amount, 0) : 0
+  const over = preview.filter((p) => p.extra).reduce((sum, p) => sum + p.amount, 0)
+  const nameOf = (inv: (typeof clientOpenInvoices)[number]['invoice']) => inv.invoice_number ?? inv.display_id ?? 'Invoice'
+
+  function pick(next: ReadonlySet<string>) {
+    setPicked(next)
+    if (!amountTyped) setAmount(next.size ? String(pickedTotal(splitRows, next)) : '0')
+  }
+
+  function toggle(id: string) {
+    const next = new Set(picked)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    pick(next)
+  }
 
   function handleClientChange(id: string) {
     setClientId(id)
-    setInvoiceId('')
+    setPicked(new Set())
+    setAmountTyped(false)
+    setAmount('0')
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -81,7 +103,7 @@ export function InvoiceReceiptForm() {
       setFormError('Pick a client.')
       return
     }
-    if (!target) {
+    if (clientOpenInvoices.length === 0) {
       setFormError('This client has no outstanding invoices.')
       return
     }
@@ -92,44 +114,25 @@ export function InvoiceReceiptForm() {
     }
     setSubmitting(true)
     try {
-      // The chosen (or oldest) invoice takes what it is owed; anything more
-      // carries on to the client's next invoices in date order. Whatever is
-      // left once every open invoice is settled stays on the last one as an
-      // extra payment, shown in green, to adjust against a future invoice.
-      const order = [target, ...clientOpenInvoices.filter((row) => row.invoice.id !== target.invoice.id)]
-      let remaining = amt
+      // The ticked (or oldest) invoices take what they are owed; anything more carries on to the client's other open invoices in date
+      // order. Whatever is left once every open invoice is settled stays on the last one as an extra payment, shown in green, to adjust
+      // against a future invoice.
       // Ties together the rows one receipt is split into across invoices.
       const receiptId = crypto.randomUUID()
-      const record = (invoiceId: string, share: number, release: boolean) =>
-        createPayment.mutateAsync({
-          invoice_id: invoiceId,
+      for (const part of splitReceipt(amt, splitRows, picked)) {
+        await createPayment.mutateAsync({
+          invoice_id: part.invoiceId,
           date,
-          amount: share,
+          amount: part.amount,
           payment_mode: accountId === CASH ? 'Cash' : 'Bank',
           bank_account_id: accountId === CASH ? null : accountId,
-          is_retention_release: release,
+          is_retention_release: part.release,
           receipt_id: receiptId,
         })
-      for (const row of order) {
-        if (remaining <= 0.005) break
-        // The collectible part first as an ordinary payment, then — once the
-        // release date has arrived — the retention as a recorded release.
-        const ordinary = Math.min(remaining, row.collectible)
-        if (ordinary > 0.005) {
-          await record(row.invoice.id, ordinary, false)
-          remaining -= ordinary
-        }
-        const release = Math.min(remaining, row.releasable)
-        if (release > 0.005) {
-          await record(row.invoice.id, release, true)
-          remaining -= release
-        }
       }
-      // Whatever is left once every open invoice is settled stays on the last
-      // one as an ordinary extra payment, to adjust against a future invoice.
-      if (remaining > 0.005) await record(order[order.length - 1].invoice.id, remaining, false)
       setClientId('')
-      setInvoiceId('')
+      setPicked(new Set())
+      setAmountTyped(false)
       setDate(todayStr())
       setAmount('0')
       setAccountId(cbiAccountId)
@@ -158,34 +161,68 @@ export function InvoiceReceiptForm() {
 
         {clientId && (
           <div className="field full rr-invoice">
-            <label>Invoice (optional)</label>
-            <SearchableSelect
-              items={clientOpenInvoices.map((row) => row.invoice)}
-              value={invoiceId}
-              onChange={setInvoiceId}
-              getId={(inv) => inv.id}
-              getLabel={(inv) => {
-                const row = clientOpenInvoices.find((r) => r.invoice.id === inv.id)
-                return `${inv.invoice_number ?? inv.display_id ?? 'Invoice'} — ${fmtDate(inv.invoice_date)} — Due: ${fmt(row?.due ?? 0)}`
-              }}
-              placeholder="— Auto-adjust against oldest due —"
-            />
-            {target && (
-              <div className="note" style={{ marginTop: 2 }}>
-                {invoiceId ? 'Applies to' : 'Will auto-adjust against'} {target.invoice.invoice_number ?? target.invoice.display_id ?? 'this invoice'} — Due: {fmt(target.due)}
-                {parseINR(amount) > target.due + 0.005 && (
-                  <>
-                    {' '}
-                    — the extra {fmt(parseINR(amount) - target.due)} goes to the client's next invoice
-                    {clientOpenInvoices.length < 2 ? ' (or stays as an extra payment if there is none)' : ''}
-                  </>
-                )}
-              </div>
-            )}
-            {!target && (
+            <label>Invoices (optional): tick one or more</label>
+            {clientOpenInvoices.length === 0 ? (
               <div className="note" style={{ marginTop: 2, color: 'var(--red)' }}>
                 No outstanding invoices for this client.
               </div>
+            ) : (
+              <>
+                <div className="invoice-picks" role="group" aria-label="Invoices this receipt is for">
+                  {clientOpenInvoices.map((row) => {
+                    const id = row.invoice.id
+                    const share = gets(id)
+                    return (
+                      <label key={id} className={picked.has(id) ? 'invoice-pick active' : 'invoice-pick'}>
+                        <input type="checkbox" checked={picked.has(id)} onChange={() => toggle(id)} />
+                        <span className="ip-main">
+                          <span className="ip-no">{nameOf(row.invoice)}</span>
+                          <span className="ip-date">{fmtDate(row.invoice.invoice_date)}</span>
+                        </span>
+                        <span className="ip-money">
+                          <span className="ip-due">Due {fmt(row.due)}</span>
+                          {share > 0.005 && <span className="ip-gets">receives {fmt(share)}</span>}
+                        </span>
+                      </label>
+                    )
+                  })}
+                </div>
+                <div className="ip-foot">
+                  <span>{picked.size ? `${picked.size} ticked · ${fmt(tickedTotal)} due` : 'Nothing ticked: the money goes to the oldest due first.'}</span>
+                  <span className="ip-actions">
+                    <button type="button" className="btn link" onClick={() => pick(new Set(clientOpenInvoices.map((r) => r.invoice.id)))}>
+                      Tick all
+                    </button>
+                    {picked.size > 0 && (
+                      <button type="button" className="btn link" onClick={() => pick(new Set())}>
+                        Clear
+                      </button>
+                    )}
+                    {picked.size > 0 && Math.abs(typed - tickedTotal) > 0.005 && (
+                      <button
+                        type="button"
+                        className="btn link"
+                        onClick={() => {
+                          setAmount(String(tickedTotal))
+                          setAmountTyped(false)
+                        }}
+                      >
+                        Use {fmt(tickedTotal)}
+                      </button>
+                    )}
+                  </span>
+                </div>
+                {spill > 0.005 && (
+                  <div className="note" style={{ marginTop: 2 }}>
+                    {fmt(spill)} is more than the ticked invoices owe, so it goes to the client's other open invoices, oldest first.
+                  </div>
+                )}
+                {over > 0.005 && (
+                  <div className="note" style={{ marginTop: 2 }}>
+                    {fmt(over)} is more than everything owed. It stays as an extra payment, to adjust against a future invoice.
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
@@ -197,7 +234,14 @@ export function InvoiceReceiptForm() {
           </div>
           <div className="field rr-amount">
             <label>Amount (₹)</label>
-            <CurrencyInput value={amount} onValueChange={setAmount} required />
+            <CurrencyInput
+              value={amount}
+              onValueChange={(v) => {
+                setAmount(v)
+                setAmountTyped(parseINR(v) > 0)
+              }}
+              required
+            />
           </div>
         </div>
 
@@ -218,7 +262,7 @@ export function InvoiceReceiptForm() {
         </div>
 
         <div className="field full rr-submit">
-          <Button type="submit" disabled={submitting || (!!clientId && !target)}>
+          <Button type="submit" disabled={submitting || (!!clientId && clientOpenInvoices.length === 0)}>
             {submitting ? 'Adding…' : 'Add receipt'}
           </Button>
         </div>

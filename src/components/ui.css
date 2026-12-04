@@ -3991,3 +3991,88 @@ button.hub-row:hover {
     color: var(--muted);
   }
 }
+
+/* ===== Record receipts: ticking the invoices a payment is for ===== */
+.invoice-picks {
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.invoice-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin: 0;
+  cursor: pointer;
+  font-size: var(--text-body, 14px);
+  color: var(--text);
+}
+.invoice-pick + .invoice-pick {
+  border-top: 1px solid var(--border);
+}
+.invoice-pick.active {
+  background: var(--hover);
+}
+.invoice-pick input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.ip-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ip-no {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ip-date {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ip-money {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.ip-due {
+  font-weight: 600;
+}
+.ip-gets {
+  font-size: 12px;
+  color: var(--accent);
+}
+.ip-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 4px;
+  font-size: var(--text-label, 13px);
+  color: var(--muted);
+}
+.ip-actions {
+  display: flex;
+  gap: 12px;
+}
+/* The invoice list needs more room than the other receipt fields, and its rows read as text, not as field labels. */
+.form-grid .field.rr-invoice {
+  max-width: 440px;
+}
+.invoice-picks .invoice-pick {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-body, 14px);
+}
+.invoice-picks .invoice-pick .ip-date {
+  color: var(--muted);
+}
