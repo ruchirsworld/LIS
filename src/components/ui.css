@@ -3958,3 +3958,36 @@ button.hub-row:hover {
     border-left: 3px solid var(--red);
   }
 }
+
+/* ===== The invoice ledger's card: date, invoice number and amount on the first line; the client, the arrow and the menu under it ===== */
+@media (max-width: 900px) {
+  table.data.data.compact-list.invoice-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'date detail amount amount'
+      'title title arrow menu';
+    column-gap: 8px;
+    row-gap: 6px;
+    padding: 10px 8px 8px 10px;
+  }
+  table.data.data.compact-list.invoice-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='date'] {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  table.data.data.compact-list.invoice-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='detail'] {
+    font-size: 13px;
+    color: var(--text);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  table.data.data.compact-list.invoice-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='amount'] {
+    font-size: 14px;
+    padding-right: 4px;
+  }
+  table.data.data.compact-list.invoice-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='title'] {
+    font-size: var(--text-label, 13px);
+    font-weight: 400;
+    color: var(--muted);
+  }
+}

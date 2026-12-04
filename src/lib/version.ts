@@ -1,1 +1,1 @@
-export const APP_VERSION = 'LIS 3.0.24'
+export const APP_VERSION = 'LIS 3.0.25'

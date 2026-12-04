@@ -234,7 +234,7 @@ export function InvoiceTable() {
       )}
 
       <TableScroll>
-        <table className="data compact-list">
+        <table className="data compact-list invoice-list">
           <thead>
             <tr>
               <th></th>
