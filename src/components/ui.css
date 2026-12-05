@@ -4076,3 +4076,45 @@ button.hub-row:hover {
 .invoice-picks .invoice-pick .ip-date {
   color: var(--muted);
 }
+
+/* ===== The client payment card: date, invoice and amount on the first line; the client and the bank (or mode) under them ===== */
+@media (max-width: 900px) {
+  table.data.data.compact-list.receipt-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'date detail amount amount'
+      'title mode arrow menu';
+    column-gap: 8px;
+    row-gap: 6px;
+    padding: 10px 8px 8px 10px;
+  }
+  table.data.data.compact-list.receipt-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='date'] {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  table.data.data.compact-list.receipt-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='detail'] {
+    font-size: 13px;
+    color: var(--text);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  table.data.data.compact-list.receipt-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='amount'] {
+    font-size: 14px;
+    padding-right: 4px;
+  }
+  table.data.data.compact-list.receipt-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-slot='title'] {
+    font-size: var(--text-label, 13px);
+    font-weight: 600;
+    color: var(--muted);
+  }
+  table.data.data.compact-list.receipt-list:not(:has(tbody.trip-block)):not(.keep-table) > tbody > tr[data-card] > td[data-label='Bank / mode'] {
+    display: block;
+    grid-area: mode;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-label, 13px);
+    color: var(--muted);
+  }
+}

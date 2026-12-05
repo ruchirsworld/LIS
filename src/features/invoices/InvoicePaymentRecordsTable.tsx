@@ -17,8 +17,9 @@ import { TableSearch, matchesSearch } from '../../components/TableSearch'
 import { ReportExportButtons } from '../reports/ReportExportButtons'
 import type { ExportSection } from '../../lib/export/report'
 import { useInvoices, useInvoicePayments, useDeleteInvoicePayment } from '../../lib/queries/invoices'
-import { useClients } from '../../lib/queries/masters'
-import { fmt, fmtDate } from '../../lib/calc/format'
+import { useClients, useBankAccounts } from '../../lib/queries/masters'
+// Dates in this list read DD/MM/YYYY.
+import { fmt, fmtDateNum as fmtDate } from '../../lib/calc/format'
 import { clientLabel } from '../../lib/labels'
 import { EditInvoicePaymentFields } from './InvoicePaymentForm'
 import type { Database } from '../../types/database'
@@ -36,6 +37,7 @@ export function InvoicePaymentRecordsTable() {
   const { data: invoices } = useInvoices(null)
   const { data: clients } = useClients()
   const deletePayment = useDeleteInvoicePayment()
+  const { data: banks } = useBankAccounts()
 
   const [clientId, setClientId] = useState('')
   const openRows = useOpenRows()
@@ -67,8 +69,10 @@ export function InvoicePaymentRecordsTable() {
   }
   const invoiceLabelOf = (p: InvoicePayment) => {
     const invoice = invoiceOf(p)
-    return invoice ? invoice.display_id ?? invoice.invoice_number ?? '—' : '—'
+    return invoice ? invoice.invoice_number ?? invoice.display_id ?? '—' : '—'
   }
+  // The account the money came into: the bank's name, or the way it was paid (Cash and the like).
+  const bankOrModeOf = (p: InvoicePayment) => banks?.find((b) => b.id === p.bank_account_id)?.name ?? p.payment_mode ?? '—'
 
   const clientFiltered = (clientId ? (payments ?? []).filter((p) => clientOf(p)?.id === clientId) : payments)?.filter(
     (p) => (!range?.from || p.date >= range.from) && (!range?.to || p.date <= range.to)
@@ -76,7 +80,7 @@ export function InvoicePaymentRecordsTable() {
 
   const searchedPayments = search
     ? clientFiltered?.filter((p) =>
-        matchesSearch(search, [p.display_id, p.reference, p.date, p.amount, p.payment_mode, invoiceLabelOf(p), invoiceOf(p)?.invoice_number, clientLabel(clientOf(p)), p.is_retention_release ? 'retention release' : ''])
+        matchesSearch(search, [p.display_id, p.reference, p.date, p.amount, p.payment_mode, invoiceLabelOf(p), invoiceOf(p)?.invoice_number, invoiceOf(p)?.display_id, bankOrModeOf(p), clientLabel(clientOf(p)), p.is_retention_release ? 'retention release' : ''])
       )
     : clientFiltered
 
@@ -120,7 +124,7 @@ export function InvoicePaymentRecordsTable() {
   const exportSections: ExportSection[] = [
     {
       title: 'Payment records',
-      columns: ['ID', 'Date', 'Client', 'Against invoice', 'Amount', 'Reference', 'Payment mode'],
+      columns: ['ID', 'Date', 'Client', 'Against invoice', 'Amount', 'Reference', 'Bank / mode'],
       rows: (sortedPayments ?? []).map((p) => [
         p.display_id ?? '',
         fmtDate(p.date),
@@ -128,7 +132,7 @@ export function InvoicePaymentRecordsTable() {
         invoiceLabelOf(p),
         p.amount,
         p.reference ?? '',
-        p.payment_mode ?? '',
+        bankOrModeOf(p),
       ]),
     },
   ]
@@ -161,7 +165,7 @@ export function InvoicePaymentRecordsTable() {
       </div>
 
       <TableScroll>
-        <table className="data compact-list">
+        <table className="data compact-list receipt-list">
           <thead>
             <tr>
               <th></th>
@@ -171,7 +175,7 @@ export function InvoicePaymentRecordsTable() {
               <SortableTh label="Against invoice" sortKey="invoice" activeKey={sortKey} direction={direction} onSort={toggleSort} />
               <SortableTh label="Amount" sortKey="amount" activeKey={sortKey} direction={direction} onSort={toggleSort} align="right" />
               <th>Reference</th>
-              <th>Payment mode</th>
+              <th>Bank / mode</th>
               <th></th>
             </tr>
           </thead>
@@ -207,7 +211,7 @@ export function InvoicePaymentRecordsTable() {
                   <td>{invoiceLabelOf(p)}</td>
                   <td className="amt">{fmt(p.amount)}</td>
                   <td>{p.reference ?? '—'}</td>
-                  <td>{p.payment_mode ?? '—'}</td>
+                  <td>{bankOrModeOf(p)}</td>
                 </RecordRow>
               )
 
@@ -241,7 +245,7 @@ export function InvoicePaymentRecordsTable() {
                     <td>Split across {group.length} invoices</td>
                     <td className="amt">{fmt(total)}</td>
                     <td>{first.reference ?? '—'}</td>
-                    <td>{first.payment_mode ?? '—'}</td>
+                    <td>{bankOrModeOf(first)}</td>
                     <td></td>
                   </tr>
                   {open && group.map((p) => renderRow(p, true))}
