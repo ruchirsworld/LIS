@@ -4118,3 +4118,54 @@ button.hub-row:hover {
     color: var(--muted);
   }
 }
+/* Each invoice offers its balance due and, where the client holds it, its GST, ticked separately. */
+.invoice-pick {
+  flex-wrap: wrap;
+  cursor: default;
+}
+.ip-ticks {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  flex: none;
+}
+.ip-tick {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.ip-tick.active {
+  border-color: var(--accent);
+}
+.ip-tick input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.ip-tick-gst {
+  color: var(--blue, #2b5fa8);
+}
+.ip-date .ip-gets {
+  font-size: 12px;
+}
+.invoice-picks .ip-ticks {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+@media (max-width: 900px) {
+  .invoice-picks .ip-ticks {
+    flex: 1 1 100%;
+  }
+}

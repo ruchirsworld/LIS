@@ -4,10 +4,10 @@ import { CurrencyInput } from '../../components/CurrencyInput'
 import { SearchableSelect } from '../../components/SearchableSelect'
 import { useClients, useBankAccounts } from '../../lib/queries/masters'
 import { useInvoices, useInvoicePayments, useCreateInvoicePayment } from '../../lib/queries/invoices'
-import { dueAmount, retentionHeld, isRetentionReleaseDue } from '../../lib/calc/invoices'
+import { dueAmount, gstHeld, retentionHeld, isRetentionReleaseDue } from '../../lib/calc/invoices'
 import { fmt, fmtDate, parseINR } from '../../lib/calc/format'
 import { clientLabel } from '../../lib/labels'
-import { pickedTotal, splitReceipt, type SplitRow } from '../../lib/calc/receiptSplit'
+import { dueKey, gstKey, pickedTotal, splitReceipt, type SplitRow } from '../../lib/calc/receiptSplit'
 
 const CASH = 'cash'
 const BANK_ORDER = ['Kotak', 'CBI']
@@ -63,17 +63,21 @@ export function InvoiceReceiptForm() {
       // Retention counts as receivable only once its release date has arrived.
       const releasable = isRetentionReleaseDue(inv, invPayments) ? retentionHeld(inv, invPayments) : 0
       const collectible = dueAmount(inv, invPayments)
-      return { invoice: inv, collectible, releasable, due: collectible + releasable }
+      // GST the client is holding back until proof of deposit: it can be ticked and received here as well.
+      const gst = gstHeld(inv, invPayments)
+      return { invoice: inv, collectible, releasable, due: collectible + releasable, gst }
     })
-    .filter((row) => row.due > 0)
+    .filter((row) => row.due > 0.005 || row.gst > 0.005)
     .sort((a, b) => (a.invoice.invoice_date ?? '9999-99-99').localeCompare(b.invoice.invoice_date ?? '9999-99-99'))
-  const splitRows: SplitRow[] = clientOpenInvoices.map((r) => ({ invoiceId: r.invoice.id, collectible: r.collectible, releasable: r.releasable }))
+  const splitRows: SplitRow[] = clientOpenInvoices.map((r) => ({ invoiceId: r.invoice.id, collectible: r.collectible, releasable: r.releasable, gstHeld: r.gst }))
+  // Everything that can be ticked: each invoice's balance due, and its held GST.
+  const allKeys = clientOpenInvoices.flatMap((r) => [...(r.due > 0.005 ? [dueKey(r.invoice.id)] : []), ...(r.gst > 0.005 ? [gstKey(r.invoice.id)] : [])])
   const tickedTotal = pickedTotal(splitRows, picked)
   const typed = parseINR(amount)
   // What each invoice would receive from the amount entered.
   const preview = splitReceipt(typed, splitRows, picked)
   const gets = (id: string) => preview.filter((p) => p.invoiceId === id).reduce((sum, p) => sum + p.amount, 0)
-  const spill = picked.size > 0 ? preview.filter((p) => !picked.has(p.invoiceId) && !p.extra).reduce((sum, p) => sum + p.amount, 0) : 0
+  const spill = picked.size > 0 ? preview.filter((p) => !p.gst && !p.extra && !picked.has(dueKey(p.invoiceId))).reduce((sum, p) => sum + p.amount, 0) : 0
   const over = preview.filter((p) => p.extra).reduce((sum, p) => sum + p.amount, 0)
   const nameOf = (inv: (typeof clientOpenInvoices)[number]['invoice']) => inv.invoice_number ?? inv.display_id ?? 'Invoice'
 
@@ -127,6 +131,8 @@ export function InvoiceReceiptForm() {
           payment_mode: accountId === CASH ? 'Cash' : 'Bank',
           bank_account_id: accountId === CASH ? null : accountId,
           is_retention_release: part.release,
+          // Held GST that the client released: the whole part is GST.
+          gst_component: part.gst ? part.amount : 0,
           receipt_id: receiptId,
         })
       }
@@ -172,25 +178,42 @@ export function InvoiceReceiptForm() {
                   {clientOpenInvoices.map((row) => {
                     const id = row.invoice.id
                     const share = gets(id)
+                    const ticked = picked.has(dueKey(id)) || picked.has(gstKey(id))
                     return (
-                      <label key={id} className={picked.has(id) ? 'invoice-pick active' : 'invoice-pick'}>
-                        <input type="checkbox" checked={picked.has(id)} onChange={() => toggle(id)} />
+                      <div key={id} className={ticked ? 'invoice-pick active' : 'invoice-pick'}>
                         <span className="ip-main">
                           <span className="ip-no">{nameOf(row.invoice)}</span>
-                          <span className="ip-date">{fmtDate(row.invoice.invoice_date)}</span>
+                          <span className="ip-date">
+                            {fmtDate(row.invoice.invoice_date)}
+                            {share > 0.005 && <span className="ip-gets"> · receives {fmt(share)}</span>}
+                          </span>
                         </span>
-                        <span className="ip-money">
-                          <span className="ip-due">Due {fmt(row.due)}</span>
-                          {share > 0.005 && <span className="ip-gets">receives {fmt(share)}</span>}
+                        <span className="ip-ticks">
+                          {row.due > 0.005 && (
+                            <label className={picked.has(dueKey(id)) ? 'ip-tick active' : 'ip-tick'}>
+                              <input type="checkbox" checked={picked.has(dueKey(id))} onChange={() => toggle(dueKey(id))} />
+                              <span>
+                                Due <strong>{fmt(row.due)}</strong>
+                              </span>
+                            </label>
+                          )}
+                          {row.gst > 0.005 && (
+                            <label className={picked.has(gstKey(id)) ? 'ip-tick ip-tick-gst active' : 'ip-tick ip-tick-gst'}>
+                              <input type="checkbox" checked={picked.has(gstKey(id))} onChange={() => toggle(gstKey(id))} />
+                              <span>
+                                GST <strong>{fmt(row.gst)}</strong>
+                              </span>
+                            </label>
+                          )}
                         </span>
-                      </label>
+                      </div>
                     )
                   })}
                 </div>
                 <div className="ip-foot">
-                  <span>{picked.size ? `${picked.size} ticked · ${fmt(tickedTotal)} due` : 'Nothing ticked: the money goes to the oldest due first.'}</span>
+                  <span>{picked.size ? `${picked.size} ticked · ${fmt(tickedTotal)}` : 'Nothing ticked: the money goes to the oldest balance due first. GST is received only when ticked.'}</span>
                   <span className="ip-actions">
-                    <button type="button" className="btn link" onClick={() => pick(new Set(clientOpenInvoices.map((r) => r.invoice.id)))}>
+                    <button type="button" className="btn link" onClick={() => pick(new Set(allKeys))}>
                       Tick all
                     </button>
                     {picked.size > 0 && (
