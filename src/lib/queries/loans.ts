@@ -7,6 +7,7 @@ import type { Database } from '../../types/database'
 type LoanInsert = Database['public']['Tables']['loans']['Insert']
 type LoanUpdate = Database['public']['Tables']['loans']['Update']
 type LoanPaymentInsert = Database['public']['Tables']['loan_payments']['Insert']
+type LoanPaymentUpdate = Database['public']['Tables']['loan_payments']['Update']
 
 export function useLoans(range: DateRange | null) {
   return useQuery({
@@ -84,6 +85,34 @@ export function useCreateLoanPayment() {
       const { data, error } = await supabase.from('loan_payments').insert(row).select().single()
       if (error) throw error
       return data
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['loan_payments'] })
+      qc.invalidateQueries({ queryKey: ['dashboard-kpis'] })
+    },
+  })
+}
+
+export function useUpdateLoanPayment() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: LoanPaymentUpdate }) => {
+      const { data, error } = await supabase.from('loan_payments').update(patch).eq('id', id).select().single()
+      if (error) throw error
+      return data
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['loan_payments'] })
+      qc.invalidateQueries({ queryKey: ['dashboard-kpis'] })
+    },
+  })
+}
+
+export function useDeleteLoanPayment() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await trashRecord('loan_payments', id, { qc })
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['loan_payments'] })

@@ -8,13 +8,15 @@ import { usePagination } from '../../lib/usePagination'
 import { TableSearch, matchesSearch } from '../../components/TableSearch'
 import { RecordRow, useOpenRows } from '../../components/RecordRow'
 import { Modal } from '../../components/Modal'
+import { Button } from '../../components/ui'
+import { useAuth } from '../../lib/auth'
 import { RecordDetails } from '../reports/RecordDetailModal'
 import { LoanForm } from './LoanForm'
 import { confirmAction } from '../../lib/feedback'
 import { ReportExportButtons } from '../reports/ReportExportButtons'
 import type { ExportSection } from '../../lib/export/report'
-import { useLoans, useLoanPayments, useDeleteLoan } from '../../lib/queries/loans'
-import { LoanPaymentForm } from './LoanPaymentForm'
+import { useLoans, useLoanPayments, useDeleteLoan, useDeleteLoanPayment } from '../../lib/queries/loans'
+import { LoanPaymentFields, LoanPaymentForm, RecordLoanPaymentFields } from './LoanPaymentForm'
 import { fmt, fmtDate } from '../../lib/calc/format'
 import {
   loanPrincipalPaid,
@@ -28,6 +30,10 @@ import type { DateRange } from '../../lib/calc/period'
 import type { Database } from '../../types/database'
 
 type Loan = Database['public']['Tables']['loans']['Row']
+type LoanPayment = Database['public']['Tables']['loan_payments']['Row']
+
+// The arrow, seven columns and the menu. The rest of a loan's figures are in its opened row.
+const COL_SPAN = 9
 
 const LOAN_TYPE_LABEL: Record<string, string> = { private: 'Private Party', bank: 'Bank' }
 
@@ -40,6 +46,12 @@ export function LoanTable() {
   const [payFormId, setPayFormId] = useState<string | null>(null)
   const openRows = useOpenRows()
   const [editing, setEditing] = useState<Loan | null>(null)
+  const { profile } = useAuth()
+  const isAdmin = profile?.role === 'admin'
+  const deletePayment = useDeleteLoanPayment()
+  // The "Record payment" popup: '' lets the loan be picked, an id arrives with that loan chosen.
+  const [recordFor, setRecordFor] = useState<string | null>(null)
+  const [editingPayment, setEditingPayment] = useState<LoanPayment | null>(null)
 
   async function removeLoan(l: Loan) {
     const ok = await confirmAction({
@@ -49,6 +61,16 @@ export function LoanTable() {
       danger: true,
     })
     if (ok) deleteLoan.mutate(l.id)
+  }
+
+  async function removePayment(p: LoanPayment) {
+    const ok = await confirmAction({
+      title: 'Delete repayment',
+      message: `Delete repayment ${p.display_id ?? ''} of ${fmt(p.principal_paid + p.interest_paid)} dated ${fmtDate(p.date)}? It moves to the Trash and can be restored.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (ok) deletePayment.mutate(p.id)
   }
 
   const paymentsOf = (l: NonNullable<typeof loans>[number]) => payments?.filter((p) => p.loan_id === l.id) ?? []
@@ -110,6 +132,9 @@ export function LoanTable() {
           <PeriodFilterToggle range={range} onChange={setRange} />
           <TableSearch value={search} onChange={setSearch} inline />
         </div>
+        <Button type="button" onClick={() => setRecordFor('')} disabled={!loans?.some((l) => loanOutstanding(l, paymentsOf(l)) > 0)}>
+          Record payment
+        </Button>
         <ReportExportButtons title="Loan records" sections={exportSections} range={range} iconOnly style={{ marginTop: 0 }} />
       </div>
 
@@ -119,31 +144,26 @@ export function LoanTable() {
             <tr>
               <th></th>
               <SortableTh label="ID" sortKey="id" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-              <SortableTh label="Type" sortKey="type" activeKey={sortKey} direction={direction} onSort={toggleSort} />
               <SortableTh label="Lender" sortKey="lender" activeKey={sortKey} direction={direction} onSort={toggleSort} />
               <SortableTh label="Date taken" sortKey="dateTaken" activeKey={sortKey} direction={direction} onSort={toggleSort} />
               <SortableTh label="Principal" sortKey="principal" activeKey={sortKey} direction={direction} onSort={toggleSort} align="right" />
-              <SortableTh label="ROI" sortKey="roi" activeKey={sortKey} direction={direction} onSort={toggleSort} align="right" />
-              <SortableTh label="Principal repaid" sortKey="principalPaid" activeKey={sortKey} direction={direction} onSort={toggleSort} align="right" />
               <SortableTh label="Interest paid" sortKey="interestPaid" activeKey={sortKey} direction={direction} onSort={toggleSort} align="right" />
+              <SortableTh label="Interest due" sortKey="interestDue" activeKey={sortKey} direction={direction} onSort={toggleSort} align="right" />
               <SortableTh label="Outstanding" sortKey="outstanding" activeKey={sortKey} direction={direction} onSort={toggleSort} align="right" />
-              <SortableTh label="Monthly interest" sortKey="monthlyInterest" activeKey={sortKey} direction={direction} onSort={toggleSort} align="right" />
-              <SortableTh label="Interest due (months)" sortKey="interestDueMonths" activeKey={sortKey} direction={direction} onSort={toggleSort} align="right" />
-              <SortableTh label="Interest due (₹)" sortKey="interestDue" activeKey={sortKey} direction={direction} onSort={toggleSort} align="right" />
               <th></th>
             </tr>
           </thead>
           <tbody>
             {isLoading && (
               <tr>
-                <td colSpan={14} className="empty-row">
+                <td colSpan={COL_SPAN} className="empty-row">
                   Loading…
                 </td>
               </tr>
             )}
             {!isLoading && (!sortedLoans || sortedLoans.length === 0) && (
               <tr>
-                <td colSpan={14} className="empty-row">
+                <td colSpan={COL_SPAN} className="empty-row">
                   No loans in this period
                 </td>
               </tr>
@@ -163,17 +183,59 @@ export function LoanTable() {
                   <RecordRow
                     expanded={openRows.isOpen(l.id)}
                     onToggle={() => openRows.toggle(l.id)}
-                    colSpan={14}
+                    colSpan={COL_SPAN}
                     details={
                       <>
+                        <dl className="loan-facts">
+                          <div>
+                            <dt>Type</dt>
+                            <dd>{LOAN_TYPE_LABEL[l.loan_type] ?? l.loan_type}</dd>
+                          </div>
+                          <div>
+                            <dt>ROI</dt>
+                            <dd>{l.roi_pct || 0}% a year</dd>
+                          </div>
+                          <div>
+                            <dt>Principal repaid</dt>
+                            <dd>{fmt(principalPaid)}</dd>
+                          </div>
+                          <div>
+                            <dt>Monthly interest</dt>
+                            <dd>{outstanding > 0 ? fmt(monthlyInterest) : '—'}</dd>
+                          </div>
+                          <div>
+                            <dt>Interest due (months)</dt>
+                            <dd>{outstanding > 0 ? interestDueMonths : '—'}</dd>
+                          </div>
+                        </dl>
                         <RecordDetails sourceTable="loans" sourceId={l.id} />
+                        <div className="pay-history-line" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+                          {outstanding > 0 && (
+                            <Button type="button" onClick={() => setPayFormId(l.id)}>
+                              Record payment
+                            </Button>
+                          )}
+                          <Button type="button" variant="secondary" onClick={() => setEditing(l)}>
+                            Edit loan
+                          </Button>
+                        </div>
                         {hasHistory && (
                           <div className="pay-history" style={{ marginTop: 10 }}>
                             <strong>Repayments</strong>
                             {loanPayments.map((p) => (
-                              <div key={p.id}>
-                                {p.display_id} — {fmtDate(p.date)} — principal {fmt(p.principal_paid)}, interest {fmt(p.interest_paid)}
-                                {p.reference ? ` · ${p.reference}` : ''}
+                              <div key={p.id} className="pay-history-line">
+                                <span>
+                                  {p.display_id} — {fmtDate(p.date)} — principal {fmt(p.principal_paid)}, interest {fmt(p.interest_paid)}
+                                  {p.reference ? ` · ${p.reference}` : ''}
+                                </span>
+                                <button type="button" className="pay-history-edit" onClick={() => setEditingPayment(p)}>
+                                  Edit
+                                </button>
+                                {isAdmin && (
+                                  <button type="button" className="pay-history-edit pay-history-delete" onClick={() => void removePayment(p)}>
+                                    Delete
+                                  </button>
+                                )}
                               </div>
                             ))}
                           </div>
@@ -185,20 +247,15 @@ export function LoanTable() {
                     onDelete={() => void removeLoan(l)}
                   >
                     <td>{l.display_id ?? '—'}</td>
-                    <td>{LOAN_TYPE_LABEL[l.loan_type] ?? l.loan_type}</td>
                     <td>{l.lender}</td>
                     <td>{l.date_taken ? fmtDate(l.date_taken) : '—'}</td>
                     <td className="amt">{fmt(l.principal)}</td>
-                    <td className="amt">{l.roi_pct || 0}%</td>
-                    <td className="amt">{fmt(principalPaid)}</td>
                     <td className="amt">{fmt(interestPaid)}</td>
-                    <td className="amt">{fmt(outstanding)}</td>
-                    <td className="amt">{outstanding > 0 ? fmt(monthlyInterest) : '—'}</td>
-                    <td className="amt">{outstanding > 0 ? interestDueMonths : '—'}</td>
                     <td className="amt">{outstanding > 0 ? fmt(interestDue) : '—'}</td>
+                    <td className="amt">{fmt(outstanding)}</td>
                   </RecordRow>
                   {payFormId === l.id && (
-                    <LoanPaymentForm loanId={l.id} colSpan={14} onClose={() => setPayFormId(null)} />
+                    <LoanPaymentForm loanId={l.id} colSpan={COL_SPAN} onClose={() => setPayFormId(null)} />
                   )}
                 </Fragment>
               )
@@ -207,6 +264,23 @@ export function LoanTable() {
         </table>
       </TableScroll>
       <Pagination page={page} totalPages={totalPages} totalCount={totalCount} onChange={setPage} />
+
+      {recordFor !== null && (
+        <Modal title="Record loan payment" onClose={() => setRecordFor(null)}>
+          <RecordLoanPaymentFields
+            loans={(loans ?? []).filter((l) => loanOutstanding(l, paymentsOf(l)) > 0)}
+            outstandingOf={(l) => loanOutstanding(l, paymentsOf(l))}
+            initialLoanId={recordFor || undefined}
+            onClose={() => setRecordFor(null)}
+          />
+        </Modal>
+      )}
+
+      {editingPayment && (
+        <Modal title={`Edit repayment ${editingPayment.display_id ?? ''}`} onClose={() => setEditingPayment(null)}>
+          <LoanPaymentFields loanId={editingPayment.loan_id} payment={editingPayment} onClose={() => setEditingPayment(null)} />
+        </Modal>
+      )}
 
       {editing && (
         <Modal title={`Edit loan ${editing.display_id ?? ''}`} onClose={() => setEditing(null)}>

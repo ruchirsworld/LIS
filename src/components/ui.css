@@ -4169,3 +4169,35 @@ button.hub-row:hover {
     flex: 1 1 100%;
   }
 }
+
+/* Loans: the three totals above the forms. */
+.loan-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+@media (max-width: 700px) {
+  .loan-totals {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* An opened loan row: the figures the table leaves out, in rows of label and value that wrap to the width, so no side scrolling is needed. */
+.loan-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 16px;
+  margin: 0 0 12px;
+  font-size: var(--text-label, 13px);
+}
+.loan-facts dt {
+  color: var(--muted);
+}
+.loan-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.cell-sub {
+  color: var(--muted);
+}
