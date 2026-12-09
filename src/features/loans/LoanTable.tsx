@@ -73,6 +73,8 @@ export function LoanTable() {
     if (ok) deletePayment.mutate(p.id)
   }
 
+  // A loan can be paid against while it has principal outstanding or interest still due.
+  const owes = (l: Loan) => loanOutstanding(l, paymentsOf(l)) > 0 || totalInterestDue(l, paymentsOf(l)) > 0.005
   const paymentsOf = (l: NonNullable<typeof loans>[number]) => payments?.filter((p) => p.loan_id === l.id) ?? []
 
   const searchedLoans = search
@@ -132,7 +134,7 @@ export function LoanTable() {
           <PeriodFilterToggle range={range} onChange={setRange} />
           <TableSearch value={search} onChange={setSearch} inline />
         </div>
-        <Button type="button" onClick={() => setRecordFor('')} disabled={!loans?.some((l) => loanOutstanding(l, paymentsOf(l)) > 0)}>
+        <Button type="button" onClick={() => setRecordFor('')} disabled={!loans?.some((l) => owes(l))}>
           Record payment
         </Button>
         <ReportExportButtons title="Loan records" sections={exportSections} range={range} iconOnly style={{ marginTop: 0 }} />
@@ -205,12 +207,12 @@ export function LoanTable() {
                           </div>
                           <div>
                             <dt>Interest due (months)</dt>
-                            <dd>{outstanding > 0 ? interestDueMonths : '—'}</dd>
+                            <dd>{interestDue > 0.005 ? interestDueMonths : '—'}</dd>
                           </div>
                         </dl>
                         <RecordDetails sourceTable="loans" sourceId={l.id} />
                         <div className="pay-history-line" style={{ marginTop: 10, flexWrap: 'wrap' }}>
-                          {outstanding > 0 && (
+                          {(outstanding > 0 || interestDue > 0.005) && (
                             <Button type="button" onClick={() => setPayFormId(l.id)}>
                               Record payment
                             </Button>
@@ -242,7 +244,7 @@ export function LoanTable() {
                         )}
                       </>
                     }
-                    extraItems={outstanding > 0 ? [{ label: 'Record payment', onClick: () => setPayFormId(l.id) }] : []}
+                    extraItems={outstanding > 0 || interestDue > 0.005 ? [{ label: 'Record payment', onClick: () => setPayFormId(l.id) }] : []}
                     onEdit={() => setEditing(l)}
                     onDelete={() => void removeLoan(l)}
                   >
@@ -251,7 +253,7 @@ export function LoanTable() {
                     <td>{l.date_taken ? fmtDate(l.date_taken) : '—'}</td>
                     <td className="amt">{fmt(l.principal)}</td>
                     <td className="amt">{fmt(interestPaid)}</td>
-                    <td className="amt">{outstanding > 0 ? fmt(interestDue) : '—'}</td>
+                    <td className="amt">{interestDue > 0.005 ? fmt(interestDue) : '—'}</td>
                     <td className="amt">{fmt(outstanding)}</td>
                   </RecordRow>
                   {payFormId === l.id && (
@@ -268,7 +270,7 @@ export function LoanTable() {
       {recordFor !== null && (
         <Modal title="Record loan payment" onClose={() => setRecordFor(null)}>
           <RecordLoanPaymentFields
-            loans={(loans ?? []).filter((l) => loanOutstanding(l, paymentsOf(l)) > 0)}
+            loans={(loans ?? []).filter((l) => owes(l))}
             outstandingOf={(l) => loanOutstanding(l, paymentsOf(l))}
             initialLoanId={recordFor || undefined}
             onClose={() => setRecordFor(null)}

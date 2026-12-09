@@ -45,6 +45,10 @@ export function monthlyInterestDue(loan: LoanRow, payments: LoanPaymentRow[]): n
   return (outstanding * (Number(loan.roi_pct) || 0)) / 100 / 12
 }
 
+const pad = (n: number) => String(n).padStart(2, '0')
+const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+
 /** Calendar months between a date and today (like Excel's DATEDIF(start, TODAY(), "m")). */
 function monthsElapsed(fromDateStr: string, today: Date): number {
   const from = new Date(fromDateStr)
@@ -53,25 +57,42 @@ function monthsElapsed(fromDateStr: string, today: Date): number {
   return Math.max(0, months)
 }
 
-/** Most recent payment date that included an interest component, else the loan's start date. */
-export function lastInterestPaymentDate(loan: LoanRow, payments: LoanPaymentRow[]): string | null {
-  const interestPayments = payments.filter((p) => Number(p.interest_paid || 0) > 0)
-  if (interestPayments.length === 0) return loan.date_taken
-  return interestPayments.reduce((latest, p) => (p.date > latest ? p.date : latest), interestPayments[0].date)
-}
-
-/** Months of interest currently outstanding, counted automatically from the last interest
- * payment (or the loan's start date) up to today — no manual entry needed. */
-export function monthsInterestDue(loan: LoanRow, payments: LoanPaymentRow[]): number {
-  const from = lastInterestPaymentDate(loan, payments)
-  if (!from) return 0
-  return monthsElapsed(from, new Date())
+/** A date plus whole months, held to the last day of a shorter month (31 January plus a month is 28 February). */
+function addMonths(dateStr: string, months: number): string {
+  const d = new Date(dateStr)
+  const day = d.getDate()
+  const target = new Date(d.getFullYear(), d.getMonth() + months, 1)
+  target.setDate(Math.min(day, new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()))
+  return iso(target)
 }
 
 /**
- * Total interest currently owed = monthly interest (above) x months of interest due (above).
- * Stops mattering once the principal is fully repaid, since monthlyInterestDue then returns 0.
+ * Interest that has built up on a loan since the day it was taken: each complete month earns the monthly interest on the
+ * principal still outstanding when that month began (reducing balance). A month counts once it is complete.
  */
-export function totalInterestDue(loan: LoanRow, payments: LoanPaymentRow[]): number {
-  return monthlyInterestDue(loan, payments) * monthsInterestDue(loan, payments)
+export function interestAccrued(loan: LoanRow, payments: LoanPaymentRow[], today: Date = new Date()): number {
+  if (!loan.date_taken) return 0
+  const months = monthsElapsed(loan.date_taken, today)
+  let total = 0
+  for (let k = 0; k < months; k++) {
+    const start = addMonths(loan.date_taken, k)
+    const repaid = payments.filter((p) => p.date <= start).reduce((sum, p) => sum + Number(p.principal_paid || 0), 0)
+    total += (Math.max(0, Number(loan.principal || 0) - repaid) * (Number(loan.roi_pct) || 0)) / 100 / 12
+  }
+  return round2(total)
+}
+
+/**
+ * Interest owed right now: what has built up since the loan was taken, less every interest payment made. Paying one month's
+ * interest late, or only part of it, leaves the rest still due.
+ */
+export function totalInterestDue(loan: LoanRow, payments: LoanPaymentRow[], today: Date = new Date()): number {
+  return Math.max(0, round2(interestAccrued(loan, payments, today) - loanInterestPaid(payments)))
+}
+
+/** The interest due, in months of the current monthly interest (to one decimal: part of a month shows as such). */
+export function monthsInterestDue(loan: LoanRow, payments: LoanPaymentRow[], today: Date = new Date()): number {
+  const monthly = monthlyInterestDue(loan, payments)
+  if (monthly <= 0) return 0
+  return Math.round((totalInterestDue(loan, payments, today) / monthly) * 10) / 10
 }
