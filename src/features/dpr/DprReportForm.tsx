@@ -6,8 +6,9 @@ import { getErrorMessage } from '../../lib/errors'
 import { useStaff } from '../../lib/queries/masters'
 import { useHolidays } from '../../lib/queries/hr'
 import { useStaffAttendanceForDate, useStaffProjectAssignmentsForDate } from '../../lib/queries/teamTracking'
-import { deleteDprPhoto, uploadDprPhoto, useDprReportForDate, useSaveDpr } from '../../lib/queries/dpr'
+import { deleteDprPhoto, uploadDprPhoto, useDprContractors, useDprReportForDate, useSaveDpr } from '../../lib/queries/dpr'
 import { PhotoPicker } from './DprPhotos'
+import { WeatherButton } from './WeatherButton'
 import { usePendingPhotos } from './usePendingPhotos'
 import { fmtDate } from '../../lib/calc/format'
 import { DPR_TRADES, DPR_UNITS, TRADE_LABEL, addDays, canEditDate, cumulativeByItem, indiaToday, itemProgress, SUPERVISOR_BACKDATE_DAYS } from '../../lib/calc/dpr'
@@ -27,7 +28,6 @@ import { draftKey, readDraft, removeDraft, writeDraft, type DprDraft } from '../
 import type { DprPhoto, DprReportFull } from '../../types/dpr'
 import type { DprData, DprProject } from './useDprData'
 
-const WEATHER = ['Clear', 'Cloudy', 'Rain', 'Hot', 'Windy', 'Cold / fog']
 const qty = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 3 })
 
 /** One project's report for one day. Picking a date that already has a report opens it for changes. */
@@ -121,6 +121,15 @@ function Fields({
   const items = data.items.filter((i) => i.project_id === project.id && (!i.archived_at || savedItems.has(i.id)))
   const totals = manpowerTotals(form.manpower)
   const previous = lastManpower(reports, data.manpower, date)
+
+  const contractors = useDprContractors(project.id)
+  const city = project.project_location?.trim()
+  // The saved contractor stays selectable even if it has since left the list.
+  const keptContractor = form.contractor_name && !contractors.data?.some((c) => c.id === form.contractor_vendor_id)
+  const pickContractor = (id: string) => {
+    if (id === 'kept') return
+    change({ contractor_vendor_id: id, contractor_name: contractors.data?.find((c) => c.id === id)?.name ?? '' })
+  }
 
   const staff = useStaff()
   const attendance = useStaffAttendanceForDate(date)
@@ -231,28 +240,21 @@ function Fields({
       )}
 
       <section className="hub-card dpr-stack">
-        <div className="field">
-          <label htmlFor="dpr-by">Prepared by</label>
-          {/* The name is shown, not typed. It can be typed only if the account has no name, as a report needs one. */}
-          {(report?.prepared_by ?? profile?.name ?? '').trim() ? (
-            <output id="dpr-by">
-              <strong>{form.prepared_by}</strong>
-            </output>
-          ) : (
-            <input id="dpr-by" type="text" value={form.prepared_by} onChange={(e) => change({ prepared_by: e.target.value })} />
-          )}
+        <div className="dpr-by-row">
+          <div className="field">
+            <label htmlFor="dpr-by">Prepared by</label>
+            {/* The name is shown, not typed. It can be typed only if the account has no name, as a report needs one. */}
+            {(report?.prepared_by ?? profile?.name ?? '').trim() ? (
+              <output id="dpr-by">
+                <strong>{form.prepared_by}</strong>
+              </output>
+            ) : (
+              <input id="dpr-by" type="text" value={form.prepared_by} onChange={(e) => change({ prepared_by: e.target.value })} />
+            )}
+          </div>
+          <WeatherButton city={city ?? ''} value={form.weather} isToday={date === indiaToday()} onFound={(weather) => change({ weather })} />
         </div>
-        <div className="field">
-          <label htmlFor="dpr-weather">Weather (optional)</label>
-          <select id="dpr-weather" value={form.weather} onChange={(e) => change({ weather: e.target.value })}>
-            <option value="">Not noted</option>
-            {WEATHER.map((w) => (
-              <option key={w} value={w}>
-                {w}
-              </option>
-            ))}
-          </select>
-        </div>
+        {form.weather && <div className="note dpr-credit">Weather: MET Norway · Map: © OpenStreetMap</div>}
       </section>
 
       <section className="hub-card dpr-stack">
@@ -265,6 +267,31 @@ function Fields({
         {crew !== null && (
           <div className="note">
             LIS shows {crew} {profile?.role === 'supervisor' ? 'of your staff' : 'staff'} on this site on {fmtDate(date)}.
+          </div>
+        )}
+        {contractors.data && (
+          <div className="field">
+            <label htmlFor="dpr-contractor">Contractor{city ? ` (manpower suppliers in ${city})` : ''}</label>
+            <select
+              id="dpr-contractor"
+              value={keptContractor ? form.contractor_vendor_id || 'kept' : form.contractor_vendor_id}
+              onChange={(e) => pickContractor(e.target.value)}
+            >
+              <option value="">None</option>
+              {keptContractor && <option value={form.contractor_vendor_id || 'kept'}>{form.contractor_name}</option>}
+              {contractors.data.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            {contractors.data.length === 0 && (
+              <div className="note">
+                {city
+                  ? `No manpower supplier in ${city} yet. Under Vendors, set the category to Manpower Supplier and the city to ${city}.`
+                  : 'This project has no city, so no supplier can be matched.'}
+              </div>
+            )}
           </div>
         )}
         <div>

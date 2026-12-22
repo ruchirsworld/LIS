@@ -28,6 +28,9 @@ export type DprReport = {
   incident_note: string | null
   plan_tomorrow: string | null
   remarks: string | null
+  /** The manpower supplier on site; the name is kept even if the vendor is later removed. */
+  contractor_vendor_id: string | null
+  contractor_name: string | null
   created_by: string | null
   created_at: string
   updated_by: string | null
@@ -102,6 +105,8 @@ export type DprPayload = {
   incident_note: string
   plan_tomorrow: string
   remarks: string
+  contractor_vendor_id: string
+  contractor_name: string
   manpower: { trade: string; source: 'own' | 'agency'; head_count: number }[]
   work: { work_item_id: string; quantity: number }[]
   materials: { name: string; quantity: number; unit: string }[]
@@ -131,7 +136,10 @@ export type DprDatabase = {
       dpr_photos: Table<DprPhoto, Partial<DprPhoto>>
     }
     Views: Record<never, never>
-    Functions: { save_dpr: { Args: { p: DprPayload }; Returns: string } }
+    Functions: {
+      save_dpr: { Args: { p: DprPayload }; Returns: string }
+      dpr_contractors: { Args: { p_project: string }; Returns: { id: string; name: string }[] }
+    }
     Enums: Record<never, never>
     CompositeTypes: Record<never, never>
   }

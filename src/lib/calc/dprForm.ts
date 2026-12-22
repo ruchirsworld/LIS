@@ -21,6 +21,8 @@ export interface DprForm {
   incident_note: string
   plan_tomorrow: string
   remarks: string
+  contractor_vendor_id: string
+  contractor_name: string
 }
 
 export function emptyDprForm(preparedBy: string): DprForm {
@@ -38,6 +40,8 @@ export function emptyDprForm(preparedBy: string): DprForm {
     incident_note: '',
     plan_tomorrow: '',
     remarks: '',
+    contractor_vendor_id: '',
+    contractor_name: '',
   }
 }
 
@@ -66,6 +70,8 @@ export function formFromReport(r: DprReportFull): DprForm {
     incident_note: r.incident_note ?? '',
     plan_tomorrow: r.plan_tomorrow ?? '',
     remarks: r.remarks ?? '',
+    contractor_vendor_id: r.contractor_vendor_id ?? '',
+    contractor_name: r.contractor_name ?? '',
   }
 }
 
@@ -144,6 +150,8 @@ export function buildDprPayload(
       incident_note: form.incident ? form.incident_note : '',
       plan_tomorrow: form.plan_tomorrow,
       remarks: form.remarks,
+      contractor_vendor_id: form.contractor_vendor_id,
+      contractor_name: form.contractor_name,
       manpower,
       work,
       materials,

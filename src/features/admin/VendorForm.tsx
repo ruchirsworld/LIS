@@ -5,10 +5,11 @@ import { useAuth } from '../../lib/auth'
 import { getErrorMessage } from '../../lib/errors'
 import { cleanGstin, isValidGstin, isValidPan, panOfGstin } from '../../lib/gst'
 import type { Database } from '../../types/database'
+import { CityField } from '../../components/CityField'
+import { VENDOR_CATEGORIES as CATEGORY_OPTIONS } from '../../lib/vendorCategories'
 
 type Vendor = Database['public']['Tables']['vendors']['Row']
 
-const CATEGORY_OPTIONS = ['Plant Nursery', 'Material', 'Contractor', 'Equipment Rental']
 const NEW_CATEGORY = '__newcategory__'
 
 export function VendorForm({
@@ -37,6 +38,7 @@ export function VendorForm({
   const [gstin, setGstin] = useState(editingVendor?.gstin ?? '')
   const [pan, setPan] = useState(editingVendor?.pan ?? '')
   const [address, setAddress] = useState(editingVendor?.address ?? '')
+  const [city, setCity] = useState(editingVendor?.city ?? '')
   const [isOneTime, setIsOneTime] = useState(editingVendor?.is_one_time ?? false)
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -50,6 +52,7 @@ export function VendorForm({
     setGstin('')
     setPan('')
     setAddress('')
+    setCity('')
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -84,6 +87,7 @@ export function VendorForm({
         gstin: g || null,
         pan: p || null,
         address: address.trim() || null,
+        city: city.trim() || null,
       }
       if (editingVendor) {
         // Only editable here, not on create — unticking it is how a one-time
@@ -146,6 +150,7 @@ export function VendorForm({
           <label>PAN (needed for TDS)</label>
           <input type="text" maxLength={10} placeholder={panOfGstin(gstin) || 'ABCDE1234F'} value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} />
         </div>
+        <CityField id="vf-city" value={city} onChange={setCity} />
         <div className="field full">
           <label>Address</label>
           <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} />

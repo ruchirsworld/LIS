@@ -328,3 +328,94 @@
   background: var(--surface);
   border-top: 1px solid var(--border);
 }
+
+.dpr-fold > summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dpr-fold > summary::before {
+  content: '▸';
+  color: var(--muted);
+}
+.dpr-fold[open] > summary {
+  margin-bottom: 10px;
+}
+.dpr-fold[open] > summary::before {
+  content: '▾';
+}
+.dpr-fold-action {
+  margin-bottom: 10px;
+}
+
+/* A phone: two projects to a row, the three figures in one row, and less padding everywhere. */
+@media (max-width: 640px) {
+  .dpr {
+    gap: 10px;
+  }
+  .dpr-projects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .dpr-project {
+    height: 100%;
+    gap: 6px;
+    padding: 10px;
+    overflow-wrap: anywhere;
+  }
+  .dpr-project .dpr-progress-head {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 0;
+  }
+  .dpr-kpis-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .dpr-kpis > * {
+    padding: 10px;
+    min-width: 0;
+  }
+}
+
+.dpr-by-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dpr-by-row > .field {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dpr-weather {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  text-align: right;
+}
+.dpr-weather-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.dpr-weather-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dpr-credit {
+  margin: 0;
+  font-size: 11px;
+}

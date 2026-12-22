@@ -64,6 +64,19 @@ export function useDprWorkEntries() {
   })
 }
 
+/** Manpower suppliers in the project's city: names only, so supervisors can pick one without reading the vendor list. */
+export function useDprContractors(projectId: string) {
+  return useQuery({
+    queryKey: ['dpr', 'contractors', projectId],
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await db.rpc('dpr_contractors', { p_project: projectId })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
 /** The report of one project and day with all its lines, or null. Always read fresh, so an edit starts from what is saved. */
 export function useDprReportForDate(projectId: string, date: string) {
   return useQuery({

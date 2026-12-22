@@ -55,7 +55,7 @@ function Report({ project, data, report, onEdit, onDeleted }: { project: DprProj
   const urls = useDprPhotoUrls(photos.map((p) => p.path))
 
   async function copy() {
-    if (await copyText(whatsappText(project.name, report, s, photos.length))) toast('success', 'Copied. Paste it into WhatsApp.')
+    if (await copyText(whatsappText(report, s))) toast('success', 'Copied. Paste it into WhatsApp.')
     else toast('error', 'Could not copy on this device.')
   }
 
@@ -117,7 +117,7 @@ function Report({ project, data, report, onEdit, onDeleted }: { project: DprProj
         </div>
         <div className="note">
           By {report.prepared_by}
-          {report.weather ? ` · ${report.weather}` : ''}
+          {report.weather ? ` · ${report.weather}${report.weather.includes('°C') ? ' (MET Norway)' : ''}` : ''}
         </div>
         <div className="note">
           Up to this date: {s.overall !== null ? `${Math.round(s.overall)}% overall, ` : ''}
@@ -145,6 +145,7 @@ function Report({ project, data, report, onEdit, onDeleted }: { project: DprProj
 
       <section className="hub-card dpr-stack">
         <h3 className="hub-h3">Manpower: {s.total}</h3>
+        {report.contractor_name && <div className="note">Contractor: {report.contractor_name}</div>}
         {s.trades.length === 0 ? (
           <div className="note">None recorded.</div>
         ) : (

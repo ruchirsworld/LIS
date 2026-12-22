@@ -5,10 +5,11 @@ import { useCreateVendorFull } from '../../lib/queries/admin'
 import { getErrorMessage } from '../../lib/errors'
 import { cleanGstin, isValidGstin, isValidPan, panOfGstin } from '../../lib/gst'
 import type { Database } from '../../types/database'
+import { CityField } from '../../components/CityField'
+import { VENDOR_CATEGORIES as CATEGORY_OPTIONS } from '../../lib/vendorCategories'
 
 type Vendor = Database['public']['Tables']['vendors']['Row']
 
-const CATEGORY_OPTIONS = ['Plant Nursery', 'Material', 'Contractor', 'Equipment Rental']
 const NEW_CATEGORY = '__newcategory__'
 
 /** Full vendor-detail popup, opened from the "add a new vendor" checkbox
@@ -34,6 +35,7 @@ export function AddVendorModal({
   const [gstin, setGstin] = useState('')
   const [pan, setPan] = useState('')
   const [address, setAddress] = useState('')
+  const [city, setCity] = useState('')
   const [isOneTime, setIsOneTime] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -70,6 +72,7 @@ export function AddVendorModal({
         gstin: g || null,
         pan: p || null,
         address: address.trim() || null,
+        city: city.trim() || null,
         is_one_time: isOneTime,
       })
       onCreated(created)
@@ -121,6 +124,7 @@ export function AddVendorModal({
           <label>PAN (needed for TDS)</label>
           <input type="text" maxLength={10} placeholder={panOfGstin(gstin) || 'ABCDE1234F'} value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} />
         </div>
+        <CityField id="av-city" value={city} onChange={setCity} />
         <div className="field full">
           <label>Address</label>
           <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} />

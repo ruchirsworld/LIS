@@ -45,19 +45,35 @@ describe('totals up to a report', () => {
 })
 
 describe('WhatsApp message', () => {
-  const text = whatsappText('NH7', second, summary, 2)
-
-  it('carries the day, the work and the running total', () => {
-    expect(text).toContain('*NH7* - 02 Dec 2026')
-    expect(text).toContain('- Turfing: 20 sqm (to date 50 of 100, 50%)')
-    expect(text).toContain('*Manpower: 3* (own 0, agency 3)')
-    expect(text).toContain('*Materials:* Cement 5 bags')
-    expect(text).toContain('Photos: 2')
+  it('carries only the date, manpower, work done, materials and machinery', () => {
+    const full = { ...second, contractor_name: 'Verma Labour', other_work: 'Edging', remarks: 'Client visit', incident: true, incident_note: 'Cut finger' } as DprReportFull
+    expect(whatsappText(full, summariseReport(full, items, reports, entries, manpower))).toBe(
+      [
+        '*Date:* 02 Dec 2026',
+        '',
+        '*Manpower: 3* (own 0, agency 3)',
+        'Contractor: Verma Labour',
+        '- Others: 3',
+        '',
+        '*Work done*',
+        '- Turfing: 20 sqm',
+        '- Edging',
+        '',
+        '*Materials*',
+        '- Cement: 5 bags',
+        '',
+        '*Machinery*',
+        '- Mixer x1 (4 h)',
+      ].join('\n')
+    )
   })
 
   it('leaves out what was not filled in', () => {
-    expect(text).not.toContain('Incident')
-    expect(text).not.toContain('Remarks')
+    const bare = { ...second, dpr_work_entries: [], dpr_materials: [], dpr_machinery: [] } as DprReportFull
+    const text = whatsappText(bare, summariseReport(bare, items, reports, [], manpower))
+    expect(text).not.toContain('Work done')
+    expect(text).not.toContain('Materials')
+    expect(text).not.toContain('Contractor')
   })
 })
 

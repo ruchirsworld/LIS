@@ -37,6 +37,7 @@ export function VendorTable({ onEdit }: { onEdit: (vendor: Vendor) => void }) {
     id: (v) => v.display_id,
     name: (v) => v.name,
     category: (v) => v.category,
+    city: (v) => v.city,
     contact: (v) => v.contact_person,
     phone: (v) => v.phone,
     gstin: (v) => v.gstin ?? v.gstpan,
@@ -47,11 +48,12 @@ export function VendorTable({ onEdit }: { onEdit: (vendor: Vendor) => void }) {
   const exportSections: ExportSection[] = [
     {
       title: 'Vendors',
-      columns: ['ID', 'Vendor', 'Category', 'Contact person', 'Phone', 'GSTIN', 'PAN', 'Address'],
+      columns: ['ID', 'Vendor', 'Category', 'City', 'Contact person', 'Phone', 'GSTIN', 'PAN', 'Address'],
       rows: (sortedVendors ?? []).map((v) => [
         v.display_id ?? '',
         v.name,
         v.category ?? '',
+        v.city ?? '',
         v.contact_person ?? '',
         v.phone ?? '',
         v.gstin ?? v.gstpan ?? '',
@@ -83,6 +85,7 @@ export function VendorTable({ onEdit }: { onEdit: (vendor: Vendor) => void }) {
             <SortableTh label="ID" sortKey="id" activeKey={sortKey} direction={direction} onSort={toggleSort} />
             <SortableTh label="Vendor" sortKey="name" activeKey={sortKey} direction={direction} onSort={toggleSort} />
             <SortableTh label="Category" sortKey="category" activeKey={sortKey} direction={direction} onSort={toggleSort} />
+            <SortableTh label="City" sortKey="city" activeKey={sortKey} direction={direction} onSort={toggleSort} />
             <SortableTh label="Contact person" sortKey="contact" activeKey={sortKey} direction={direction} onSort={toggleSort} />
             <SortableTh label="Phone" sortKey="phone" activeKey={sortKey} direction={direction} onSort={toggleSort} />
             <SortableTh label="GSTIN" sortKey="gstin" activeKey={sortKey} direction={direction} onSort={toggleSort} />
@@ -94,14 +97,14 @@ export function VendorTable({ onEdit }: { onEdit: (vendor: Vendor) => void }) {
         <tbody>
           {isLoading && (
             <tr>
-              <td colSpan={10} className="empty-row">
+              <td colSpan={11} className="empty-row">
                 Loading…
               </td>
             </tr>
           )}
           {!isLoading && (!sortedVendors || sortedVendors.length === 0) && (
             <tr>
-              <td colSpan={10} className="empty-row">
+              <td colSpan={11} className="empty-row">
                 No vendors yet
               </td>
             </tr>
@@ -111,7 +114,7 @@ export function VendorTable({ onEdit }: { onEdit: (vendor: Vendor) => void }) {
               key={v.id}
               expanded={openRows.isOpen(v.id)}
               onToggle={() => openRows.toggle(v.id)}
-              colSpan={10}
+              colSpan={11}
               details={<RecordDetails sourceTable="vendors" sourceId={v.id} />}
               onEdit={canManage ? () => onEdit(v) : undefined}
               onDelete={canManage ? () => void removeVendor(v) : undefined}
@@ -119,6 +122,7 @@ export function VendorTable({ onEdit }: { onEdit: (vendor: Vendor) => void }) {
               <td>{v.display_id ?? '—'}</td>
               <td>{v.name}</td>
               <td>{v.category ?? '—'}</td>
+              <td>{v.city ?? '—'}</td>
               <td>{v.contact_person ?? '—'}</td>
               <td>{v.phone ?? '—'}</td>
               <td>{v.gstin ?? v.gstpan ?? '—'}</td>

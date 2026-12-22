@@ -64,36 +64,30 @@ export function summariseReport(report: DprReportFull, items: DprWorkItem[], rep
 
 export type ReportSummary = ReturnType<typeof summariseReport>
 
-/** The message for a WhatsApp group: *stars* make bold there. Empty parts are left out. */
-export function whatsappText(projectName: string, r: DprReportFull, s: ReportSummary, photoCount: number): string {
-  const lines: string[] = [`*Daily Progress Report*`, `*${projectName}* - ${fmtDate(r.report_date)}`]
-  lines.push([`Prepared by: ${r.prepared_by}`, r.weather ? `Weather: ${r.weather}` : ''].filter(Boolean).join(' | '))
+/** The message for a WhatsApp group: the date, manpower, work done, materials and machinery, and nothing else.
+ * *stars* make bold there. Empty parts are left out. */
+export function whatsappText(r: DprReportFull, s: ReportSummary): string {
+  const lines: string[] = [`*Date:* ${fmtDate(r.report_date)}`]
 
   lines.push('', `*Manpower: ${s.total}* (own ${s.own}, agency ${s.agency})`)
-  if (s.trades.length) lines.push(s.trades.map((t) => `${t.trade} ${t.total}`).join(', '))
+  if (r.contractor_name) lines.push(`Contractor: ${r.contractor_name}`)
+  for (const t of s.trades) lines.push(`- ${t.trade}: ${t.total}`)
 
   const done = s.work.filter((w) => w.today > 0)
   if (done.length || r.other_work) {
-    lines.push('', '*Work done today*')
-    for (const w of done) {
-      const total = w.scope !== null ? ` of ${qtyText(w.scope)}, ${Math.round(w.pct as number)}%` : ''
-      lines.push(`- ${w.name}: ${qtyText(w.today)} ${w.unit} (to date ${qtyText(w.toDate)}${total})`)
-    }
-    if (r.other_work) lines.push(`Other: ${r.other_work}`)
+    lines.push('', '*Work done*')
+    for (const w of done) lines.push(`- ${w.name}: ${qtyText(w.today)} ${w.unit}`)
+    if (r.other_work) lines.push(`- ${r.other_work}`)
   }
-  if (s.overall !== null) lines.push(`Overall progress: ${Math.round(s.overall)}%`)
 
-  if (s.materials.length) lines.push('', `*Materials:* ${s.materials.map((m) => `${m.name} ${qtyText(Number(m.quantity))} ${m.unit}`).join(', ')}`)
-  if (s.machinery.length)
-    lines.push('', `*Machinery:* ${s.machinery.map((m) => `${m.name} x${m.units}${Number(m.hours) ? ` (${qtyText(Number(m.hours))} h)` : ''}`).join(', ')}`)
-
-  lines.push('')
-  if (r.hindrances) lines.push(`*Hindrances:* ${r.hindrances}`)
-  lines.push(`Toolbox talk: ${r.toolbox_talk ? 'Done' : 'Not done'}`)
-  if (r.incident) lines.push(`*Incident:* ${r.incident_note ?? ''}`)
-  if (r.plan_tomorrow) lines.push(`*Plan for tomorrow:* ${r.plan_tomorrow}`)
-  if (r.remarks) lines.push(`*Remarks:* ${r.remarks}`)
-  if (photoCount) lines.push(`Photos: ${photoCount}`)
+  if (s.materials.length) {
+    lines.push('', '*Materials*')
+    for (const m of s.materials) lines.push(`- ${m.name}: ${qtyText(Number(m.quantity))} ${m.unit}`)
+  }
+  if (s.machinery.length) {
+    lines.push('', '*Machinery*')
+    for (const m of s.machinery) lines.push(`- ${m.name} x${m.units}${Number(m.hours) ? ` (${qtyText(Number(m.hours))} h)` : ''}`)
+  }
   return lines.join('\n')
 }
 
@@ -132,6 +126,7 @@ export function reportSections(r: DprReportFull, s: ReportSummary): ExportSectio
     section('Report', ['Detail', 'Value'], [
       ['Date', fmtDate(r.report_date)],
       ['Prepared by', r.prepared_by],
+      ...(r.contractor_name ? [['Contractor', r.contractor_name]] : []),
       ['Weather', r.weather ?? '-'],
       ['Overall progress to date', pct(s.overall) || '-'],
       ['Man-days to date', String(s.manDays)],

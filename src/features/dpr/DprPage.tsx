@@ -88,12 +88,15 @@ export function DprPage() {
               <StatusTag kind="pending">Pending</StatusTag>
             )}
           </span>
-          <span className="hub-bar" role="img" aria-label={overall !== null ? `${Math.round(overall)}% done` : 'No work items'}>
-            <span className="hub-bar-fill" style={{ width: `${overall ?? 0}%`, display: 'block' }} />
-          </span>
+          {/* Progress shows only where there are totals to measure against. */}
+          {overall !== null && (
+            <span className="hub-bar" role="img" aria-label={`${Math.round(overall)}% done`}>
+              <span className="hub-bar-fill" style={{ width: `${overall}%`, display: 'block' }} />
+            </span>
+          )}
           <span className="note">
-            {overall !== null ? `${Math.round(overall)}% done` : 'No work items with a total'}
-            {reports.length > 0 ? ` · last report ${fmtDate(reports[0].report_date)}` : ' · no reports yet'}
+            {overall !== null ? `${Math.round(overall)}% done · ` : ''}
+            {reports.length > 0 ? `Last ${fmtDate(reports[0].report_date)}` : 'No reports yet'}
           </span>
         </button>
       </li>
