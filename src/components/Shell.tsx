@@ -6,6 +6,7 @@ import { MobileFooter } from './MobileFooter'
 import { PageHeader, ShellTitleContext } from './PageHeader'
 import { NewEntryMenu } from './NewEntryMenu'
 import { useStackedTables } from './useStackedTables'
+import { usePageTitle } from './usePageTitle'
 import { initialsOf } from './ui'
 import { moduleOfTab } from '../lib/nav'
 import { rememberSubTab } from '../lib/moduleMemory'
@@ -65,6 +66,7 @@ export function Shell({
   const lastScrollY = useRef(0)
   const mainRef = useRef<HTMLElement>(null)
   useStackedTables(mainRef)
+  const { title: pageTitle } = usePageTitle(active)
 
   // Opening a module again lands on the sub-tab this person last used there.
   useEffect(() => {
@@ -108,7 +110,7 @@ export function Shell({
       <div className={split?.isOpen ? 'app-main split' : 'app-main'}>
         <div className="wrap">
           <div className={headerHidden ? 'shell-header hide-on-scroll' : 'shell-header'}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div className="shell-header-left">
               <button className="topbar-mark" onClick={() => setDrawerOpen(true)} aria-label="Open menu">
                 <img src={laavinMark} alt="" />
               </button>
@@ -119,9 +121,11 @@ export function Shell({
                   <span className="name-short">{initialsOf(profile?.name)}</span>
                 </div>
               </div>
+              {/* Phones only; wider screens have the title above the page. */}
+              <h1 className="phone-title">{pageTitle}</h1>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div className="shell-header-right">
               {split?.canSplit && (
                 <button
                   type="button"
