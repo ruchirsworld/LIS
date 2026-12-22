@@ -6,6 +6,7 @@ import { MobileFooter } from './MobileFooter'
 import { PageHeader, ShellTitleContext } from './PageHeader'
 import { NewEntryMenu } from './NewEntryMenu'
 import { useStackedTables } from './useStackedTables'
+import { initialsOf } from './ui'
 import { moduleOfTab } from '../lib/nav'
 import { rememberSubTab } from '../lib/moduleMemory'
 import { usePendingApprovalsCount } from '../lib/queries/approvals'
@@ -112,7 +113,11 @@ export function Shell({
                 <img src={laavinMark} alt="" />
               </button>
               <div className="header-user">
-                <div className="header-user-name">{profile?.name ?? ''}</div>
+                {/* A phone has room for initials only. */}
+                <div className="header-user-name" title={profile?.name ?? undefined}>
+                  <span className="name-full">{profile?.name ?? ''}</span>
+                  <span className="name-short">{initialsOf(profile?.name)}</span>
+                </div>
               </div>
             </div>
 

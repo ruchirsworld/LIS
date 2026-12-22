@@ -87,6 +87,9 @@
   font-weight: 600;
   color: var(--ink);
 }
+.name-short {
+  display: none;
+}
 .header-user-designation {
   font-size: 12px;
   font-weight: 500;
@@ -108,8 +111,8 @@
     top: 0;
     z-index: 30;
     background: var(--bg);
-    padding: 10px 0;
-    margin: -20px -14px 12px;
+    padding: 4px 0;
+    margin: -20px -14px 4px;
     padding-left: 14px;
     padding-right: 14px;
     transition: transform 0.2s ease, opacity 0.2s ease;
@@ -293,15 +296,29 @@
   background: var(--hover);
 }
 @media (max-width: 640px) {
+  /* The top of a phone screen: initials for the name, and no breadcrumbs, which only repeat the title and the tabs. */
+  .name-full,
+  .breadcrumbs {
+    display: none;
+  }
+  .name-short {
+    display: inline;
+  }
   .page-title {
+    margin: 0 0 4px;
     font-size: 22px;
   }
   .new-entry-item {
     min-height: var(--tap);
   }
+  /* Smaller, so a module with three tabs keeps them on one row. */
+  .subtabs {
+    gap: 0;
+  }
   .subtab {
     min-height: var(--tap);
-    padding: 10px 12px;
+    padding: 10px 6px;
+    font-size: 14px;
   }
 }
 
