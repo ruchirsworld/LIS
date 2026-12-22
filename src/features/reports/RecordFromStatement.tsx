@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '../../components/ui'
 import { Modal } from '../../components/Modal'
 import { SearchableSelect } from '../../components/SearchableSelect'
+import { hasCategory } from '../../lib/vendorCategories'
 import { billBaseFromPaid, billDue, billPayable } from '../../lib/calc/vendorBills'
 import { dueAmount, retentionHeld, round2 } from '../../lib/calc/invoices'
 import { fmt2, fmtDate, parseINR } from '../../lib/calc/format'
@@ -150,13 +151,13 @@ export function RecordFromStatement({
   const reimbAllocations = owed ? (reimbChoose ? chosenToAllocations(reimbPicks, owed.outstanding) : allocateSettlement(amount, owed.outstanding)) : []
   // The bill this payment belongs to: its value before GST is worked back from the payment, unless it is only part of a bigger bill.
   const billVendor = (vendors ?? []).find((v) => v.id === vendorId)
-  const billIsSupervisor = billVendor?.category === 'Supervisor'
+  const billIsSupervisor = hasCategory(billVendor?.category, 'Supervisor')
   const billGstN = billIsSupervisor ? 0 : Number(billGst) || 0
   const billTds = billIsSupervisor ? undefined : TDS_SECTIONS.find((t) => t.value === billTdsKey)
   const billTdsN = billTds?.pct ?? 0
   const procSubHeads = ['20.1', '20.7', '20.6', '20.4'].map((code) => (subHeads ?? []).find((s) => s.code === code)).filter((s): s is NonNullable<typeof s> => !!s)
   // A contractor's bill is Sub-Contract; anything else defaults to Project Materials, as on the bill form.
-  const billSubHeadEffective = billSubHeadId || procSubHeads.find((s) => s.code === (billVendor?.category === 'Contractor' ? '20.6' : '20.1'))?.id || ''
+  const billSubHeadEffective = billSubHeadId || procSubHeads.find((s) => s.code === (hasCategory(billVendor?.category, 'Contractor') ? '20.6' : '20.1'))?.id || ''
   const fromPayment = billBaseFromPaid(amount, billGstN, billTdsN)
   // With items, the bill value is their total; otherwise it is worked back from the payment, or typed.
   const billItemsOn = usableItems(billItems).length > 0

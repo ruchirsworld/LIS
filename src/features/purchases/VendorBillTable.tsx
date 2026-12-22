@@ -1,3 +1,4 @@
+import { categoriesInUse, hasCategory } from '../../lib/vendorCategories'
 import { Fragment, useEffect, useState } from 'react'
 import { useNavFilter } from '../../lib/navContext'
 import { PeriodFilterToggle } from '../../components/PeriodFilterToggle'
@@ -83,9 +84,9 @@ export function VendorBillTable() {
     setPayFormId(billId)
   }
 
-  const categories = Array.from(new Set(vendors?.map((v) => v.category).filter((c): c is string => !!c))).sort()
+  const categories = categoriesInUse(vendors)
   const categoryFiltered = categoryFilter
-    ? bills?.filter((b) => vendors?.find((v) => v.id === b.vendor_id)?.category === categoryFilter)
+    ? bills?.filter((b) => hasCategory(vendors?.find((v) => v.id === b.vendor_id)?.category, categoryFilter))
     : bills
   const vendorFiltered = vendorFilter ? categoryFiltered?.filter((b) => b.vendor_id === vendorFilter) : categoryFiltered
 

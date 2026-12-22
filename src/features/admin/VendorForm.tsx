@@ -6,11 +6,10 @@ import { getErrorMessage } from '../../lib/errors'
 import { cleanGstin, isValidGstin, isValidPan, panOfGstin } from '../../lib/gst'
 import type { Database } from '../../types/database'
 import { CityField } from '../../components/CityField'
-import { VENDOR_CATEGORIES as CATEGORY_OPTIONS } from '../../lib/vendorCategories'
+import { CategoryPicker } from '../../components/CategoryPicker'
+import { categoriesOf, joinCategories } from '../../lib/vendorCategories'
 
 type Vendor = Database['public']['Tables']['vendors']['Row']
-
-const NEW_CATEGORY = '__newcategory__'
 
 export function VendorForm({
   editingVendor,
@@ -25,14 +24,8 @@ export function VendorForm({
   const updateVendor = useUpdateVendor()
 
   const [name, setName] = useState(editingVendor?.name ?? '')
-  const [category, setCategory] = useState(
-    editingVendor?.category && !CATEGORY_OPTIONS.includes(editingVendor.category)
-      ? NEW_CATEGORY
-      : editingVendor?.category ?? '',
-  )
-  const [newCategoryName, setNewCategoryName] = useState(
-    editingVendor?.category && !CATEGORY_OPTIONS.includes(editingVendor.category) ? editingVendor.category : '',
-  )
+  const [picked, setPicked] = useState(() => categoriesOf(editingVendor?.category))
+  const [otherCategory, setOtherCategory] = useState('')
   const [contactPerson, setContactPerson] = useState(editingVendor?.contact_person ?? '')
   const [phone, setPhone] = useState(editingVendor?.phone ?? '')
   const [gstin, setGstin] = useState(editingVendor?.gstin ?? '')
@@ -45,8 +38,8 @@ export function VendorForm({
 
   function resetForm() {
     setName('')
-    setCategory('')
-    setNewCategoryName('')
+    setPicked([])
+    setOtherCategory('')
     setContactPerson('')
     setPhone('')
     setGstin('')
@@ -62,10 +55,6 @@ export function VendorForm({
       setFormError('Vendor name is required.')
       return
     }
-    if (category === NEW_CATEGORY && !newCategoryName.trim()) {
-      setFormError('Enter a name for the new category.')
-      return
-    }
     const g = cleanGstin(gstin)
     const p = pan.trim().toUpperCase() || panOfGstin(g)
     if (g && !isValidGstin(g)) {
@@ -78,10 +67,9 @@ export function VendorForm({
     }
     setSubmitting(true)
     try {
-      const finalCategory = category === NEW_CATEGORY ? newCategoryName.trim() : category
       const patch = {
         name: name.trim(),
-        category: finalCategory || null,
+        category: joinCategories([...picked, otherCategory]),
         contact_person: contactPerson.trim() || null,
         phone: phone.trim() || null,
         gstin: g || null,
@@ -116,24 +104,7 @@ export function VendorForm({
           <label>Vendor name</label>
           <input type="text" required value={name} onChange={(e) => setName(e.target.value)} />
         </div>
-        <div className="field">
-          <label>Category</label>
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">— Select —</option>
-            {CATEGORY_OPTIONS.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-            <option value={NEW_CATEGORY}>+ Add new category…</option>
-          </select>
-        </div>
-        {category === NEW_CATEGORY && (
-          <div className="field">
-            <label>New category name</label>
-            <input type="text" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} />
-          </div>
-        )}
+        <CategoryPicker id="vf-category" picked={picked} onChange={setPicked} other={otherCategory} onOtherChange={setOtherCategory} />
         <div className="field">
           <label>Contact person</label>
           <input type="text" value={contactPerson} onChange={(e) => setContactPerson(e.target.value)} />

@@ -6,11 +6,10 @@ import { getErrorMessage } from '../../lib/errors'
 import { cleanGstin, isValidGstin, isValidPan, panOfGstin } from '../../lib/gst'
 import type { Database } from '../../types/database'
 import { CityField } from '../../components/CityField'
-import { VENDOR_CATEGORIES as CATEGORY_OPTIONS } from '../../lib/vendorCategories'
+import { CategoryPicker } from '../../components/CategoryPicker'
+import { joinCategories } from '../../lib/vendorCategories'
 
 type Vendor = Database['public']['Tables']['vendors']['Row']
-
-const NEW_CATEGORY = '__newcategory__'
 
 /** Full vendor-detail popup, opened from the "add a new vendor" checkbox
  * next to VendorCombobox — mirrors AdminPage's VendorForm fields, so a
@@ -28,8 +27,8 @@ export function AddVendorModal({
   const createVendor = useCreateVendorFull()
 
   const [name, setName] = useState(initialName ?? '')
-  const [category, setCategory] = useState('')
-  const [newCategoryName, setNewCategoryName] = useState('')
+  const [picked, setPicked] = useState<string[]>([])
+  const [otherCategory, setOtherCategory] = useState('')
   const [contactPerson, setContactPerson] = useState('')
   const [phone, setPhone] = useState('')
   const [gstin, setGstin] = useState('')
@@ -47,10 +46,6 @@ export function AddVendorModal({
       setFormError('Vendor name is required.')
       return
     }
-    if (category === NEW_CATEGORY && !newCategoryName.trim()) {
-      setFormError('Enter a name for the new category.')
-      return
-    }
     const g = cleanGstin(gstin)
     const p = pan.trim().toUpperCase() || panOfGstin(g)
     if (g && !isValidGstin(g)) {
@@ -63,10 +58,9 @@ export function AddVendorModal({
     }
     setSubmitting(true)
     try {
-      const finalCategory = category === NEW_CATEGORY ? newCategoryName.trim() : category
       const created = await createVendor.mutateAsync({
         name: name.trim(),
-        category: finalCategory || null,
+        category: joinCategories([...picked, otherCategory]),
         contact_person: contactPerson.trim() || null,
         phone: phone.trim() || null,
         gstin: g || null,
@@ -90,24 +84,7 @@ export function AddVendorModal({
           <label>Vendor name</label>
           <input type="text" required value={name} onChange={(e) => setName(e.target.value)} />
         </div>
-        <div className="field">
-          <label>Category</label>
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">— Select —</option>
-            {CATEGORY_OPTIONS.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-            <option value={NEW_CATEGORY}>+ Add new category…</option>
-          </select>
-        </div>
-        {category === NEW_CATEGORY && (
-          <div className="field">
-            <label>New category name</label>
-            <input type="text" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} />
-          </div>
-        )}
+        <CategoryPicker id="av-category" picked={picked} onChange={setPicked} other={otherCategory} onOtherChange={setOtherCategory} />
         <div className="field">
           <label>Contact person</label>
           <input type="text" value={contactPerson} onChange={(e) => setContactPerson(e.target.value)} />

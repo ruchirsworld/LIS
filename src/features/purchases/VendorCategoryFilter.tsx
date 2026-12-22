@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Database } from '../../types/database'
+import { categoriesInUse, hasCategory } from '../../lib/vendorCategories'
 
 type Vendor = Database['public']['Tables']['vendors']['Row']
 
@@ -17,8 +18,8 @@ export function useVendorCategoryFilter(
 ) {
   const [category, setCategoryState] = useState<string | null>(null)
   const vendors = allVendors?.filter((v) => !v.is_one_time || v.id === selectedVendorId)
-  const categories = Array.from(new Set(vendors?.map((v) => v.category).filter((c): c is string => !!c))).sort()
-  const filteredVendors = category ? vendors?.filter((v) => v.category === category) : vendors
+  const categories = categoriesInUse(vendors)
+  const filteredVendors = category ? vendors?.filter((v) => hasCategory(v.category, category)) : vendors
 
   function setCategory(next: string | null) {
     setCategoryState(next)

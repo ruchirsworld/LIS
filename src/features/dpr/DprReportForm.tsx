@@ -288,7 +288,7 @@ function Fields({
             {contractors.data.length === 0 && (
               <div className="note">
                 {city
-                  ? `No manpower supplier in ${city} yet. Under Vendors, set the category to Manpower Supplier and the city to ${city}.`
+                  ? `No manpower supplier in ${city} yet. Under Vendors, tick Manpower Supplier and set the city to ${city}.`
                   : 'This project has no city, so no supplier can be matched.'}
               </div>
             )}

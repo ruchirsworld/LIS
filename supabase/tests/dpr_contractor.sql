@@ -1,5 +1,5 @@
 -- Contractor on a daily report. Rolled back on purpose: the last statement always raises.
--- Run after 20261222183938_dpr_contractor.sql. A passing run ends with an error that starts PASS.
+-- Run after 20261222183938_dpr_contractor.sql and 20261222191321_vendor_multi_category.sql. A passing run ends with an error that starts PASS.
 do $$
 declare
   v_admin uuid; v_sup uuid; v_client uuid; v_a uuid; v_b uuid;
@@ -14,9 +14,9 @@ begin
   insert into projects (name, client_id, project_location) values ('ZZ Linked', v_client, 'Dehradun') returning id into v_a;
   insert into projects (name, client_id, project_location) values ('ZZ Other', v_client, 'Dehradun') returning id into v_b;
   insert into supervisor_projects (profile_id, project_id) values (v_sup, v_a);
-  insert into vendors (name, category, city) values ('ZZ Crew Here', 'Manpower Supplier', ' dehradun ') returning id into v_here;
+  insert into vendors (name, category, city) values ('ZZ Crew Here', 'Material, Manpower Supplier', ' dehradun ') returning id into v_here;
   insert into vendors (name, category, city) values ('ZZ Crew Away', 'Manpower Supplier', 'Ujjain') returning id into v_away;
-  insert into vendors (name, category, city) values ('ZZ Builder', 'Contractor', 'Dehradun') returning id into v_other;
+  insert into vendors (name, category, city) values ('ZZ Builder', 'Contractor, Manpower', 'Dehradun') returning id into v_other;
 
   perform set_config('request.jwt.claims', json_build_object('sub', v_sup, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', v_sup::text, true);

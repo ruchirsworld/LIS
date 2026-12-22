@@ -1,3 +1,4 @@
+import { hasCategory } from '../../lib/vendorCategories'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../components/ui'
 import { CurrencyInput } from '../../components/CurrencyInput'
@@ -121,7 +122,7 @@ export function VendorBillForm({
   const selectedProject = projects?.find((p) => p.id === projectId)
   const selectedProjectClient = selectedProject ? clients?.find((c) => c.id === selectedProject.client_id) : null
   const selectedVendor = vendors?.find((v) => v.id === vendorId)
-  const isSupervisor = selectedVendor?.category === 'Supervisor'
+  const isSupervisor = hasCategory(selectedVendor?.category, 'Supervisor')
 
   // Procurement always posts to Materials & Consumables — there's nothing to
   // pick, so Major head isn't a form field here — just these sub-heads, in
@@ -154,7 +155,7 @@ export function VendorBillForm({
     setVendorId(id)
     if (editingBill || subHeadTouched.current) return
     const vendorCategory = category !== undefined ? category : vendors?.find((v) => v.id === id)?.category
-    const suggested = subHeadOptions.find((s) => s.code === (vendorCategory === 'Contractor' ? '20.6' : '20.1'))
+    const suggested = subHeadOptions.find((s) => s.code === (hasCategory(vendorCategory, 'Contractor') ? '20.6' : '20.1'))
     if (suggested) setSubHeadId(suggested.id)
   }
 
