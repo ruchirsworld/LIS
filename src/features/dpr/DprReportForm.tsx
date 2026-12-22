@@ -10,7 +10,7 @@ import { deleteDprPhoto, uploadDprPhoto, useDprReportForDate, useSaveDpr } from 
 import { PhotoPicker } from './DprPhotos'
 import { usePendingPhotos } from './usePendingPhotos'
 import { fmtDate } from '../../lib/calc/format'
-import { DPR_TRADES, DPR_UNITS, addDays, canEditDate, cumulativeByItem, indiaToday, itemProgress, SUPERVISOR_BACKDATE_DAYS } from '../../lib/calc/dpr'
+import { DPR_TRADES, DPR_UNITS, TRADE_LABEL, addDays, canEditDate, cumulativeByItem, indiaToday, itemProgress, SUPERVISOR_BACKDATE_DAYS } from '../../lib/calc/dpr'
 import {
   buildDprPayload,
   crewOnSite,
@@ -233,10 +233,17 @@ function Fields({
       <section className="hub-card dpr-stack">
         <div className="field">
           <label htmlFor="dpr-by">Prepared by</label>
-          <input id="dpr-by" type="text" value={form.prepared_by} onChange={(e) => change({ prepared_by: e.target.value })} />
+          {/* The name is shown, not typed. It can be typed only if the account has no name, as a report needs one. */}
+          {(report?.prepared_by ?? profile?.name ?? '').trim() ? (
+            <output id="dpr-by">
+              <strong>{form.prepared_by}</strong>
+            </output>
+          ) : (
+            <input id="dpr-by" type="text" value={form.prepared_by} onChange={(e) => change({ prepared_by: e.target.value })} />
+          )}
         </div>
         <div className="field">
-          <label htmlFor="dpr-weather">Weather</label>
+          <label htmlFor="dpr-weather">Weather (optional)</label>
           <select id="dpr-weather" value={form.weather} onChange={(e) => change({ weather: e.target.value })}>
             <option value="">Not noted</option>
             {WEATHER.map((w) => (
@@ -245,16 +252,6 @@ function Fields({
               </option>
             ))}
           </select>
-        </div>
-        <div className="dpr-half">
-          <div className="field">
-            <label htmlFor="dpr-start">Start time</label>
-            <input id="dpr-start" type="time" value={form.start_time} onChange={(e) => change({ start_time: e.target.value })} />
-          </div>
-          <div className="field">
-            <label htmlFor="dpr-end">End time</label>
-            <input id="dpr-end" type="time" value={form.end_time} onChange={(e) => change({ end_time: e.target.value })} />
-          </div>
         </div>
       </section>
 
@@ -282,7 +279,7 @@ function Fields({
           <span className="note">Agency</span>
           {DPR_TRADES.map((trade) => (
             <div key={trade} className="dpr-crew-row">
-              <span>{trade}</span>
+              <span>{TRADE_LABEL[trade]}</span>
               {(['own', 'agency'] as const).map((source) => (
                 <div key={source} className="field">
                   <input
@@ -290,7 +287,7 @@ function Fields({
                     inputMode="numeric"
                     min="0"
                     step="1"
-                    aria-label={`${trade}, ${source}`}
+                    aria-label={`${TRADE_LABEL[trade]}, ${source}`}
                     value={form.manpower[trade]?.[source] ?? ''}
                     onChange={(e) => setCount(trade, source, e.target.value)}
                   />

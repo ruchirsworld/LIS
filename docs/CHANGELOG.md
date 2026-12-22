@@ -1,6 +1,6 @@
 # LIS changes since v2.0.1
 
-Version 2.0.1 was released on 3 September 2026. This list covers everything after it, up to 3.0.32. It is put together from the project history, grouped by area. Version numbers are shown where a release carried one.
+Version 2.0.1 was released on 3 September 2026. This list covers everything after it, up to 3.0.33. It is put together from the project history, grouped by area. Version numbers are shown where a release carried one.
 
 ## 2.0.2 – 2.0.3 (3 – 4 September)
 
@@ -180,6 +180,13 @@ Version 2.0.1 was released on 3 September 2026. This list covers everything afte
 ## 2.1.26 (17 October): sticky trip rows, and records grouped by month
 - **Trip Records:** while you scroll through an opened trip's entries, the table header, the trip's own row and the entries heading (with the spend split and + Add expense) stay at the top; they let go when the trip ends. The entries have a Remarks column after the sub-head.
 - **Admin and Project expense records, and Activity by user,** are grouped by month (a bold grey bar with the count and total) and, inside a month, by date. Both can be folded. Each date group is blue or green in turn, and its rows alternate a lighter and a slightly deeper tint; reimbursements stay amber. Month and day totals cover everything in them, not only the current page.
+
+## 3.0.33 (22 December): phone menus and a shorter daily report
+- On a phone, the round "+" offers Expenses and Reimbursements. Reimbursements opens what is due, with Settle for each person.
+- On a phone, Admin and CXO have DSR (Daily reports) in the bottom bar where Expenses was, and Procurement opens Vendors. Supervisors and desktop menus are unchanged.
+- A daily report opens in a popup. Prepared by shows your name, weather is optional, and start and end time are removed.
+- Manpower has four rows: Site Supervisor, Skilled Labour / Gardener, Unskilled / Helper and Others.
+- The Reimbursement due list stays a table on narrow screens, so amounts are not covered.
 
 ## 3.0.32 (22 December): daily reports
 - Daily reports: one progress report for each project for each day, under Projects, Daily reports. Supervisors see it as Daily report, for their linked sites only.

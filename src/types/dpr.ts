@@ -95,8 +95,6 @@ export type DprPayload = {
   report_date: string
   prepared_by: string
   weather: string
-  start_time: string
-  end_time: string
   other_work: string
   hindrances: string
   toolbox_talk: boolean

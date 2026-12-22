@@ -316,3 +316,15 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* The report form in its popup: as wide as the form, with Save always in reach. */
+.modal-panel.modal-wide:has(.dpr-form) {
+  max-width: min(640px, 100%);
+}
+.dpr-form .dpr-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}

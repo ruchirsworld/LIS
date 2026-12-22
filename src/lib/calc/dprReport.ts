@@ -1,5 +1,5 @@
 // One report with its totals up to that day, the WhatsApp message, and the rows of the PDF and Excel files.
-import { DPR_TRADES, cumulativeByItem, itemProgress, manDays, manpowerByReport, overallPct } from './dpr'
+import { DPR_TRADES, TRADE_LABEL, tradeRow, cumulativeByItem, itemProgress, manDays, manpowerByReport, overallPct } from './dpr'
 import { fmtDate } from './format'
 import type { ExportSection } from '../export/report'
 import type { DprReport, DprReportFull, DprWorkItem } from '../../types/dpr'
@@ -38,10 +38,10 @@ export function summariseReport(report: DprReportFull, items: DprWorkItem[], rep
     })
 
   const trades = DPR_TRADES.map((trade) => {
-    const of = (source: string) => report.dpr_manpower.filter((m) => m.trade === trade && m.source === source).reduce((s, m) => s + m.head_count, 0)
+    const of = (source: string) => report.dpr_manpower.filter((m) => tradeRow(m.trade) === trade && m.source === source).reduce((s, m) => s + m.head_count, 0)
     const own = of('own')
     const agency = of('agency')
-    return { trade, own, agency, total: own + agency }
+    return { trade: TRADE_LABEL[trade], own, agency, total: own + agency }
   }).filter((t) => t.total > 0)
   const own = trades.reduce((s, t) => s + t.own, 0)
   const agency = trades.reduce((s, t) => s + t.agency, 0)
@@ -64,12 +64,10 @@ export function summariseReport(report: DprReportFull, items: DprWorkItem[], rep
 
 export type ReportSummary = ReturnType<typeof summariseReport>
 
-const times = (r: DprReport) => (r.start_time || r.end_time ? `${r.start_time?.slice(0, 5) ?? '?'} to ${r.end_time?.slice(0, 5) ?? '?'}` : '')
-
 /** The message for a WhatsApp group: *stars* make bold there. Empty parts are left out. */
 export function whatsappText(projectName: string, r: DprReportFull, s: ReportSummary, photoCount: number): string {
   const lines: string[] = [`*Daily Progress Report*`, `*${projectName}* - ${fmtDate(r.report_date)}`]
-  lines.push([`Prepared by: ${r.prepared_by}`, r.weather ? `Weather: ${r.weather}` : '', times(r)].filter(Boolean).join(' | '))
+  lines.push([`Prepared by: ${r.prepared_by}`, r.weather ? `Weather: ${r.weather}` : ''].filter(Boolean).join(' | '))
 
   lines.push('', `*Manpower: ${s.total}* (own ${s.own}, agency ${s.agency})`)
   if (s.trades.length) lines.push(s.trades.map((t) => `${t.trade} ${t.total}`).join(', '))
@@ -135,7 +133,6 @@ export function reportSections(r: DprReportFull, s: ReportSummary): ExportSectio
       ['Date', fmtDate(r.report_date)],
       ['Prepared by', r.prepared_by],
       ['Weather', r.weather ?? '-'],
-      ['Time', times(r) || '-'],
       ['Overall progress to date', pct(s.overall) || '-'],
       ['Man-days to date', String(s.manDays)],
     ]),

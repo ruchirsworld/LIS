@@ -2,17 +2,23 @@
 
 export const DPR_UNITS = ['nos', 'sqm', 'rmt', 'cum', 'kg', 'bags', 'trips', 'hrs', 'ltr', 'lot'] as const
 
-export const DPR_TRADES = [
-  'Site Supervisor',
-  'Mali / Gardener',
-  'Skilled Labour',
-  'Unskilled Labour',
-  'Plumber',
-  'Electrician',
-  'Mason',
-  'Driver / Operator',
-  'Helper',
-] as const
+/** The manpower rows of a report. These are the names the database stores; TRADE_LABEL is what people read. */
+export const DPR_TRADES = ['Site Supervisor', 'Skilled Labour', 'Unskilled Labour', 'Others'] as const
+
+export const TRADE_LABEL: Record<(typeof DPR_TRADES)[number], string> = {
+  'Site Supervisor': 'Site Supervisor',
+  'Skilled Labour': 'Skilled Labour / Gardener',
+  'Unskilled Labour': 'Unskilled / Helper',
+  Others: 'Others',
+}
+
+// Names a report could be saved with before there were four rows, and the row each is counted in.
+const EARLIER_TRADES: Record<string, (typeof DPR_TRADES)[number]> = { 'Mali / Gardener': 'Skilled Labour', Helper: 'Unskilled Labour' }
+
+/** The row a stored trade is counted in. Any name without its own row is one of the Others. */
+export function tradeRow(stored: string): (typeof DPR_TRADES)[number] {
+  return DPR_TRADES.find((t) => t === stored) ?? EARLIER_TRADES[stored] ?? 'Others'
+}
 
 /** How many days before today a supervisor can still add or change a report. The database enforces the same. */
 export const SUPERVISOR_BACKDATE_DAYS = 2

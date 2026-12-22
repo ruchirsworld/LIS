@@ -115,6 +115,29 @@ export function moduleOfTab(tab: TabId, role: NavRole | undefined): (NavModule &
   return modulesFor(role).find((m) => m.tabs.includes(tab) || (m.also ?? []).includes(tab)) ?? null
 }
 
+export interface FooterItem {
+  module: ModuleId
+  label: string
+  /** The page this button always opens. Without it, the button opens the module where it was last left. */
+  tab?: TabId
+}
+
+/**
+ * The phone's bottom bar: the first five menu places (Reports and Settings are in the drawer). Admin and CXO have DSR, the daily
+ * reports, where Expenses would be; they record an expense with "+". Their Procurement button opens Vendors, where a vendor is
+ * paid. A Supervisor keeps Claims & Advances, their main page.
+ */
+export function footerItems(role: NavRole | undefined): FooterItem[] {
+  return modulesFor(role)
+    .filter((m) => m.id !== 'settings' && m.id !== 'reports')
+    .slice(0, 5)
+    .map((m) => {
+      if (m.id === 'expenses' && role !== 'supervisor') return { module: 'projects', label: 'DSR', tab: 'dpr' }
+      if (m.id === 'procurement') return { module: m.id, label: m.label, tab: 'vendor' }
+      return { module: m.id, label: (role === 'supervisor' ? SUPERVISOR_MODULE_LABEL[m.id] : undefined) ?? m.label }
+    })
+}
+
 // A Supervisor's menu: Expenses (their claims and their own records), Team (the calendar) and Daily report. A Supervisor's Expenses tab only ever
 // shows Project claims and advance requests, so it is called "Claims & Advances".
 export const SUPERVISOR_MODULE_LABEL: Partial<Record<ModuleId, string>> = { expenses: 'Claims & Advances', projects: 'Daily report' }

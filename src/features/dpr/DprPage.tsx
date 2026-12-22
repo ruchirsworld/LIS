@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Modal } from '../../components/Modal'
 import { Button, KpiCard, ModuleHeader, StatusTag } from '../../components/ui'
 import { getErrorMessage } from '../../lib/errors'
 import { fmtDate } from '../../lib/calc/format'
@@ -27,20 +28,12 @@ export function DprPage() {
       <div>
         <ModuleHeader>Daily reports</ModuleHeader>
         <div className="dpr-title">
-          <Button type="button" variant="link" onClick={() => (open ? setOpen(null) : setSelectedId(''))}>
-            {open ? '← Back to the project' : '← All projects'}
+          <Button type="button" variant="link" onClick={() => (open?.mode === 'view' ? setOpen(null) : setSelectedId(''))}>
+            {open?.mode === 'view' ? '← Back to the project' : '← All projects'}
           </Button>
           <h2>{selected.name}</h2>
         </div>
-        {open?.mode === 'fill' ? (
-          <DprReportForm
-            project={selected}
-            data={data}
-            date={open.date}
-            onDate={(date) => setOpen({ date, mode: 'fill' })}
-            onClose={(saved) => setOpen(saved ? { date: open.date, mode: 'view' } : null)}
-          />
-        ) : open ? (
+        {open?.mode === 'view' ? (
           <DprReportView project={selected} data={data} date={open.date} onEdit={() => setOpen({ date: open.date, mode: 'fill' })} onDeleted={() => setOpen(null)} />
         ) : (
           <DprProjectView
@@ -50,6 +43,17 @@ export function DprPage() {
             onFill={(date) => setOpen({ date, mode: 'fill' })}
             onOpen={(date) => setOpen({ date, mode: 'view' })}
           />
+        )}
+        {open?.mode === 'fill' && (
+          <Modal title={`Daily report: ${selected.name}`} onClose={() => setOpen(null)} wide>
+            <DprReportForm
+              project={selected}
+              data={data}
+              date={open.date}
+              onDate={(date) => setOpen({ date, mode: 'fill' })}
+              onClose={(saved) => setOpen(saved ? { date: open.date, mode: 'view' } : null)}
+            />
+          </Modal>
         )}
       </div>
     )

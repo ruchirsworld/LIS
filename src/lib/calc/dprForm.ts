@@ -1,5 +1,5 @@
 // What the daily report form holds, how it is filled from a saved report, and what is sent to save_dpr.
-import { DPR_TRADES } from './dpr'
+import { DPR_TRADES, TRADE_LABEL, tradeRow } from './dpr'
 import { resolveStaffSite, type SiteAssignmentException, type SiteAssignmentStaff } from './siteAssignment'
 import type { DprPayload, DprReportFull } from '../../types/dpr'
 
@@ -8,8 +8,6 @@ export type ManpowerSource = 'own' | 'agency'
 export interface DprForm {
   prepared_by: string
   weather: string
-  start_time: string
-  end_time: string
   /** Counts as typed, by trade. */
   manpower: Record<string, { own: string; agency: string }>
   /** Quantity done today as typed, by work item. */
@@ -29,8 +27,6 @@ export function emptyDprForm(preparedBy: string): DprForm {
   return {
     prepared_by: preparedBy,
     weather: '',
-    start_time: '',
-    end_time: '',
     manpower: {},
     work: {},
     other_work: '',
@@ -48,8 +44,8 @@ export function emptyDprForm(preparedBy: string): DprForm {
 export function manpowerGrid(rows: { trade: string; source: ManpowerSource; head_count: number }[]): DprForm['manpower'] {
   const grid: DprForm['manpower'] = {}
   for (const r of rows) {
-    grid[r.trade] ??= { own: '', agency: '' }
-    grid[r.trade][r.source] = String(r.head_count)
+    const row = (grid[tradeRow(r.trade)] ??= { own: '', agency: '' })
+    row[r.source] = String(Number(row[r.source]) + r.head_count)
   }
   return grid
 }
@@ -59,8 +55,6 @@ export function formFromReport(r: DprReportFull): DprForm {
   return {
     prepared_by: r.prepared_by,
     weather: r.weather ?? '',
-    start_time: r.start_time?.slice(0, 5) ?? '',
-    end_time: r.end_time?.slice(0, 5) ?? '',
     manpower: manpowerGrid(r.dpr_manpower),
     work: Object.fromEntries(r.dpr_work_entries.map((e) => [e.work_item_id, String(Number(e.quantity))])),
     other_work: r.other_work ?? '',
@@ -105,7 +99,7 @@ export function buildDprPayload(
     for (const source of ['own', 'agency'] as const) {
       const text = form.manpower[trade]?.[source] ?? ''
       if (blank(text)) continue
-      if (!isWhole(text, 10000)) return { error: `${trade}: the ${source} count must be a whole number.` }
+      if (!isWhole(text, 10000)) return { error: `${TRADE_LABEL[trade]}: the ${source} count must be a whole number.` }
       if (Number(text) > 0) manpower.push({ trade, source, head_count: Number(text) })
     }
   }
@@ -143,8 +137,6 @@ export function buildDprPayload(
       report_date: target.report_date,
       prepared_by: form.prepared_by.trim(),
       weather: form.weather,
-      start_time: form.start_time,
-      end_time: form.end_time,
       other_work: form.other_work,
       hindrances: form.hindrances,
       toolbox_talk: form.toolbox_talk,

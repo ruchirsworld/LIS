@@ -118,7 +118,6 @@ function Report({ project, data, report, onEdit, onDeleted }: { project: DprProj
         <div className="note">
           By {report.prepared_by}
           {report.weather ? ` · ${report.weather}` : ''}
-          {report.start_time || report.end_time ? ` · ${report.start_time?.slice(0, 5) ?? '?'} to ${report.end_time?.slice(0, 5) ?? '?'}` : ''}
         </div>
         <div className="note">
           Up to this date: {s.overall !== null ? `${Math.round(s.overall)}% overall, ` : ''}

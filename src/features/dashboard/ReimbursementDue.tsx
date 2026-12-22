@@ -37,7 +37,8 @@ export function ReimbursementDue() {
       <ReportExportButtons title="Reimbursement due" sections={sections} range={null} />
 
       <div className="table-scroll" style={{ marginTop: 16 }}>
-        <table className="data">
+        {/* Three short columns fit a phone as they are; as cards, the arrow covers the amount. */}
+        <table className="data keep-table">
           <thead>
             <tr>
               <th>User</th>
