@@ -1,6 +1,6 @@
 # LIS changes since v2.0.1
 
-Version 2.0.1 was released on 3 September 2026. This list covers everything after it, up to 3.0.30. It is put together from the project history, grouped by area. Version numbers are shown where a release carried one.
+Version 2.0.1 was released on 3 September 2026. This list covers everything after it, up to 3.0.31. It is put together from the project history, grouped by area. Version numbers are shown where a release carried one.
 
 ## 2.0.2 – 2.0.3 (3 – 4 September)
 
@@ -180,6 +180,12 @@ Version 2.0.1 was released on 3 September 2026. This list covers everything afte
 ## 2.1.26 (17 October): sticky trip rows, and records grouped by month
 - **Trip Records:** while you scroll through an opened trip's entries, the table header, the trip's own row and the entries heading (with the spend split and + Add expense) stay at the top; they let go when the trip ends. The entries have a Remarks column after the sub-head.
 - **Admin and Project expense records, and Activity by user,** are grouped by month (a bold grey bar with the count and total) and, inside a month, by date. Both can be folded. Each date group is blue or green in turn, and its rows alternate a lighter and a slightly deeper tint; reimbursements stay amber. Month and day totals cover everything in them, not only the current page.
+
+## 3.0.31 (22 December): project status
+- A project is now Active, Inactive, Completed or Closed. Change it from the Status list on the project page, or in Settings, Projects.
+- Only Active projects are offered for new expenses, invoices, vendor bills and claims. Moving a project off Active asks for confirmation. Its existing records stay.
+- The end date is the day the project became Completed or Closed. Going back to Active or Inactive clears it.
+- On the Dashboard, Closed counts as finished, like Completed.
 
 ## 3.0.30 (9 December): loan interest due
 - Interest due is now the interest built up since the loan was taken, less all interest paid. Before, one interest payment made every earlier month look settled (₹2,000 paid in July on a January loan of ₹1,00,000 at 24% showed ₹0 due; it now shows ₹10,000).

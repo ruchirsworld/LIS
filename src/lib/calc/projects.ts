@@ -8,6 +8,30 @@ export interface ExpenseRow {
   amount: number
 }
 
+export type ProjectStatus = 'active' | 'inactive' | 'completed' | 'closed'
+
+/** In the order they are listed everywhere. Only Active projects are offered for new entries. */
+export const PROJECT_STATUSES: readonly { value: ProjectStatus; label: string }[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'closed', label: 'Closed' },
+]
+
+export const projectStatusLabel = (status: string) => PROJECT_STATUSES.find((s) => s.value === status)?.label ?? status
+
+/** The work on the project is over: Completed, or Closed. */
+export const isFinished = (status: string) => status === 'completed' || status === 'closed'
+
+/**
+ * What to save when a project changes status. The end date is the day the work finished: set on becoming Completed or Closed,
+ * kept when moving between those two, and cleared on going back to Active or Inactive.
+ */
+export function projectStatusPatch(status: ProjectStatus, today: string, previous?: { status: string; end_date: string | null }) {
+  const kept = previous && isFinished(previous.status) ? previous.end_date : null
+  return { status, end_date: isFinished(status) ? kept ?? today : null }
+}
+
 export function projectExpenseTotal(projectId: string, expenses: ExpenseRow[]): number {
   return expenses
     .filter((e) => e.project_id === projectId)

@@ -3637,7 +3637,7 @@ export type Database = {
       attendance_status: "absent" | "half" | "leave" | "holiday" | "weeklyoff"
       capital_tx_type: "injection" | "withdrawal"
       invoice_status: "draft" | "sent"
-      project_status: "active" | "completed"
+      project_status: "active" | "inactive" | "completed" | "closed"
       user_role: "admin" | "cxo" | "staff" | "supervisor"
     }
     CompositeTypes: {
@@ -3769,7 +3769,7 @@ export const Constants = {
       attendance_status: ["absent", "half", "leave", "holiday", "weeklyoff"],
       capital_tx_type: ["injection", "withdrawal"],
       invoice_status: ["draft", "sent"],
-      project_status: ["active", "completed"],
+      project_status: ["active", "inactive", "completed", "closed"],
       user_role: ["admin", "cxo", "staff", "supervisor"],
     },
   },

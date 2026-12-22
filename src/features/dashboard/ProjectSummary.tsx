@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from 'react'
 import { Button } from '../../components/ui'
 import { fmt } from '../../lib/calc/format'
 import { inRange, projectSpend, sumOf, totalsBy } from '../../lib/calc/periodActivity'
-import { projectExpenseTotal, projectInvoicedRevenueExGst, projectReceivedRevenue, projectVendorBillTotal, projectWageByStaff } from '../../lib/calc/projects'
+import { isFinished, projectExpenseTotal, projectInvoicedRevenueExGst, projectReceivedRevenue, projectVendorBillTotal, projectWageByStaff } from '../../lib/calc/projects'
 import type { DateRange } from '../../lib/calc/reportPeriod'
 import { clientLabel } from '../../lib/labels'
 import type { GoTo } from '../../lib/navContext'
@@ -66,7 +66,7 @@ export function ProjectSummary({ range, periodLabel, goTo }: { range: DateRange 
   }, [projects, expenses, bills, invoices, payments, staff, attendance, assignments, holidays, range])
 
   const shown = rows
-    .filter((r) => showFinished || r.project.status === 'active')
+    .filter((r) => showFinished || !isFinished(r.project.status))
     .sort((a, b) => b.period - a.period || a.project.name.localeCompare(b.project.name))
 
   // The period's spending on one project, by type of cost.

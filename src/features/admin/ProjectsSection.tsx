@@ -17,6 +17,7 @@ import type { ExportSection } from '../../lib/export/report'
 import { useClients, useProjects } from '../../lib/queries/masters'
 import { useCreateProject, useUpdateProject, useDeleteProject } from '../../lib/queries/admin'
 import { fmt, fmtDate, parseINR } from '../../lib/calc/format'
+import { PROJECT_STATUSES, projectStatusLabel, projectStatusPatch, type ProjectStatus } from '../../lib/calc/projects'
 import { getErrorMessage } from '../../lib/errors'
 import { clientLabel, clientFullName } from '../../lib/labels'
 
@@ -37,7 +38,7 @@ export function ProjectsSection() {
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [clientId, setClientId] = useState('')
-  const [status, setStatus] = useState<'active' | 'completed'>('active')
+  const [status, setStatus] = useState<ProjectStatus>('active')
   const [budget, setBudget] = useState('0')
   const [valueExGst, setValueExGst] = useState('0')
   const [startDate, setStartDate] = useState(todayStr())
@@ -78,7 +79,7 @@ export function ProjectsSection() {
         p.value_ex_gst ?? '',
         p.start_date ? fmtDate(p.start_date) : '',
         p.end_date ? fmtDate(p.end_date) : '',
-        p.status,
+        projectStatusLabel(p.status),
       ]),
     },
   ]
@@ -108,7 +109,7 @@ export function ProjectsSection() {
     setName(p.name)
     setCode(p.code ?? '')
     setClientId(p.client_id)
-    setStatus(p.status as 'active' | 'completed')
+    setStatus(p.status)
     setBudget(p.budget != null ? String(p.budget) : '0')
     setValueExGst(p.value_ex_gst != null ? String(p.value_ex_gst) : '0')
     setSameAsClient(p.same_as_client_address)
@@ -135,7 +136,7 @@ export function ProjectsSection() {
       const message = err instanceof Error ? err.message : String(err)
       setDeleteError(
         message.includes('foreign key constraint') || message.includes('violates')
-          ? 'Cannot remove this project — it still has expenses, invoices, vendor bills, or team tracker entries linked to it. Remove those first, or mark the project as Completed instead of deleting it.'
+          ? 'Cannot remove this project — it still has expenses, invoices, vendor bills, or team tracker entries linked to it. Remove those first, or change its status to Closed instead of deleting it.'
           : message
       )
     }
@@ -159,11 +160,14 @@ export function ProjectsSection() {
     }
     setSubmitting(true)
     try {
+      // The end date moves only when the status itself changes, so editing a finished project keeps the date it was completed.
+      const previous = editingId ? projects?.find((p) => p.id === editingId) : undefined
       const patch = {
         name: name.trim(),
         code: codeValue,
         client_id: clientId,
         status,
+        ...(status !== (previous?.status ?? 'active') ? projectStatusPatch(status, todayStr(), previous) : {}),
         cost_center: 'Project',
         budget: parseINR(budget) || null,
         value_ex_gst: parseINR(valueExGst) || null,
@@ -217,8 +221,11 @@ export function ProjectsSection() {
         <div className="field">
           <label>Status</label>
           <select value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-            <option value="active">Active</option>
-            <option value="completed">Completed</option>
+            {PROJECT_STATUSES.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
           </select>
         </div>
         <div className="field">
@@ -357,7 +364,7 @@ export function ProjectsSection() {
                   <td className="amt">{p.value_ex_gst ? fmt(p.value_ex_gst) : '—'}</td>
                   <td>{p.start_date ? fmtDate(p.start_date) : '—'}</td>
                   <td>{p.end_date ? fmtDate(p.end_date) : '—'}</td>
-                  <td>{p.status}</td>
+                  <td>{projectStatusLabel(p.status)}</td>
                 </RecordRow>
               )
             })}

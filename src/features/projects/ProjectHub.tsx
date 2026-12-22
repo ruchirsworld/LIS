@@ -5,6 +5,7 @@ import { CurrencyInput } from '../../components/CurrencyInput'
 import { Modal } from '../../components/Modal'
 import { useAuth } from '../../lib/auth'
 import { getErrorMessage } from '../../lib/errors'
+import { confirmAction, toast } from '../../lib/feedback'
 import { RecordPanel } from '../reports/RecordPanel'
 import { ReportExportButtons } from '../reports/ReportExportButtons'
 import type { ExportSection } from '../../lib/export/report'
@@ -19,7 +20,7 @@ import { useTrips } from '../../lib/queries/trips'
 import { fmt, fmtDate, parseINR } from '../../lib/calc/format'
 import { billDue, billPaid, billTotal } from '../../lib/calc/vendorBills'
 import { dueAmount, effectiveStatus, gstAmt, netPayableExGst, tdsAmt, totalPaid } from '../../lib/calc/invoices'
-import { projectWageDays } from '../../lib/calc/projects'
+import { PROJECT_STATUSES, projectStatusLabel, projectStatusPatch, projectWageDays, type ProjectStatus } from '../../lib/calc/projects'
 import { budgetStatus, costBySubHead, latestActivity, marginPct, monthlyCost, type ActivityItem, type CostItem } from '../../lib/calc/projectHub'
 import { clientLabel } from '../../lib/labels'
 import { ExpensesTab, InvoicesTab, PurchasesTab, TeamTab, TripsTab, type CrewRow } from './ProjectLists'
@@ -110,6 +111,26 @@ export function ProjectHub({ project }: { project: NonNullable<ReturnType<typeof
   // Only an Admin changes the contract value and the budget.
   const isAdmin = useAuth().profile?.role === 'admin'
   const [editingFigures, setEditingFigures] = useState(false)
+  // Admin and CXO, the two who can open this page, can both change the status.
+  const statusUpdate = useUpdateProject()
+
+  async function changeStatus(next: ProjectStatus) {
+    // Leaving Active takes the project out of the entry forms, so ask first.
+    if (project.status === 'active') {
+      const label = projectStatusLabel(next)
+      const ok = await confirmAction({
+        title: `Change status to ${label}`,
+        message: `Change ${project.name} to ${label}? Only Active projects are offered for new expenses, invoices, vendor bills and claims. Its existing records stay.`,
+        confirmLabel: `Change to ${label}`,
+      })
+      if (!ok) return
+    }
+    try {
+      await statusUpdate.mutateAsync({ id, patch: projectStatusPatch(next, today, project) })
+    } catch (err) {
+      toast('error', getErrorMessage(err, 'Could not change the status.'))
+    }
+  }
 
   const { data: clients } = useClients()
   const { data: vendors } = useVendors()
@@ -299,7 +320,7 @@ export function ProjectHub({ project }: { project: NonNullable<ReturnType<typeof
         <div style={{ minWidth: 0 }}>
           <div className="hub-title">
             <h2>{project.name}</h2>
-            <span className={project.status === 'completed' ? 'badge paid' : 'badge sent'}>{project.status === 'completed' ? 'Completed' : 'Active'}</span>
+            <span className={project.status === 'active' ? 'badge sent' : project.status === 'completed' ? 'badge paid' : 'badge draft'}>{projectStatusLabel(project.status)}</span>
           </div>
           <div className="hub-meta">
             <span>{clientLabel(client)}</span>
@@ -307,12 +328,22 @@ export function ProjectHub({ project }: { project: NonNullable<ReturnType<typeof
             {project.project_location && <span>{project.project_location}</span>}
             <span>
               {project.start_date ? `Started ${fmtDate(project.start_date)}` : 'No start date'}
-              {project.end_date ? ` · Completed ${fmtDate(project.end_date)}` : ''}
+              {project.end_date ? ` · Finished ${fmtDate(project.end_date)}` : ''}
             </span>
             {supervisors.length > 0 && <span>Supervisor: {supervisors.map((s) => s.name).join(', ')}</span>}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, margin: 0 }}>
+            Status
+            <select value={project.status} disabled={statusUpdate.isPending} onChange={(e) => void changeStatus(e.target.value as ProjectStatus)} style={{ width: 'auto' }}>
+              {PROJECT_STATUSES.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
           {isAdmin && (
             <Button type="button" variant="secondary" onClick={() => setEditingFigures(true)}>
               Edit contract value and budget

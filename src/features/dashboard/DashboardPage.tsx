@@ -17,7 +17,7 @@ import { useAccountOpenings } from '../../lib/queries/openings'
 import { describeBooksStart, startsFromOpenings } from '../../lib/calc/booksStart'
 import { useProfiles } from '../../lib/queries/admin'
 import { dueAmount, gstHeld, netPayable, retentionHeld } from '../../lib/calc/invoices'
-import { projectExpenseTotal, projectVendorBillTotal } from '../../lib/calc/projects'
+import { isFinished, projectExpenseTotal, projectVendorBillTotal } from '../../lib/calc/projects'
 import { ReportPeriodFilter } from '../reports/ReportPeriodFilter'
 import { FinancialSummaryReport } from '../reports/FinancialSummaryReport'
 import { GstSummaryReport } from '../reports/GstSummaryReport'
@@ -129,7 +129,7 @@ export function DashboardPage() {
 
   const completedPaymentPendingCount =
     projects
-      ?.filter((p) => p.status === 'completed')
+      ?.filter((p) => isFinished(p.status))
       .filter((p) => {
         const projectInvoices = invoices?.filter((i) => i.project_id === p.id) ?? []
         const totalDue = projectInvoices.reduce((sum, inv) => {
