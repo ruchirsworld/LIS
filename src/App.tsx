@@ -38,6 +38,7 @@ const LoansPage = lazy(() => import('./features/loans/LoansPage').then((m) => ({
 const CapitalPage = lazy(() => import('./features/capital/CapitalPage').then((m) => ({ default: m.CapitalPage })))
 const TransfersPage = lazy(() => import('./features/transfers/TransfersPage').then((m) => ({ default: m.TransfersPage })))
 const ProjectsPage = lazy(() => import('./features/projects/ProjectsPage').then((m) => ({ default: m.ProjectsPage })))
+const DprPage = lazy(() => import('./features/dpr/DprPage').then((m) => ({ default: m.DprPage })))
 const HRPage = lazy(() => import('./features/hr/HRPage').then((m) => ({ default: m.HRPage })))
 const AdminPage = lazy(() => import('./features/admin/AdminPage').then((m) => ({ default: m.AdminPage })))
 const ReconciliationPage = lazy(() =>
@@ -100,6 +101,7 @@ function PageView({
       {tab === 'capital' && <CapitalPage />}
       {tab === 'transfers' && <TransfersPage />}
       {tab === 'projects' && <ProjectsPage />}
+      {tab === 'dpr' && <DprPage />}
       {tab === 'hr' && <HRPage />}
       {tab === 'reconciliation' && <ReconciliationPage />}
       {tab === 'reports' && <ReportsPage />}

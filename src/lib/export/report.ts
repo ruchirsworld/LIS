@@ -29,6 +29,14 @@ export interface ExportSection {
   columnWidths?: Record<number, number>
   /** Indexes into `rows` set in bold — totals, closing balances. */
   boldRows?: number[]
+  /** How the PDF writes every cell, for reports whose numbers are not money (quantities, head counts). */
+  pdfCell?: (value: string | number) => string
+}
+
+export interface ExportPhoto {
+  dataUrl: string
+  width: number
+  height: number
 }
 
 // The Laavin website's palette, kept to a minimum: green for the brand and
@@ -80,7 +88,8 @@ export async function exportReportPdf(
   sections: ExportSection[],
   periodLabel: string,
   headerNote?: string,
-  fileNamePrefix?: string
+  fileNamePrefix?: string,
+  photos?: ExportPhoto[]
 ): Promise<void> {
   const [{ default: jsPDF }, { default: autoTable }, { NOTO_SANS_SUBSET_BASE64 }] = await Promise.all([
     import('jspdf'),
@@ -205,7 +214,7 @@ export async function exportReportPdf(
       head: [pdfColumns],
       body:
         pdfRows.length > 0
-          ? pdfRows.map((r) => r.map((c) => (typeof c === 'number' ? money(c) : String(c))))
+          ? pdfRows.map((r) => r.map((c) => section.pdfCell?.(c) ?? (typeof c === 'number' ? money(c) : String(c))))
           : [['No data in this period']],
       // Minimal: no vertical lines or zebra stripes — a cream header with green
       // text and a green rule under it, then hairlines between rows.
@@ -229,6 +238,34 @@ export async function exportReportPdf(
       theme: 'plain',
     })
     cursorY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 12
+  }
+
+  // Photos, two to a row, each fitted inside its space.
+  if (photos?.length) {
+    const limit = doc.internal.pageSize.getHeight() - 18
+    const gap = 6
+    const cellW = (pageWidth - 2 * marginX - gap) / 2
+    const cellH = 80
+    let y = cursorY
+    if (y + 5 + cellH > limit) {
+      doc.addPage()
+      y = 20
+    }
+    doc.setFontSize(11)
+    setText(GREEN)
+    doc.text('Photos', marginX, y)
+    y += 5
+    for (let i = 0; i < photos.length; i += 2) {
+      if (y + cellH > limit) {
+        doc.addPage()
+        y = 20
+      }
+      photos.slice(i, i + 2).forEach((p, col) => {
+        const scale = Math.min(cellW / p.width, cellH / p.height)
+        doc.addImage(p.dataUrl, 'JPEG', marginX + col * (cellW + gap), y, p.width * scale, p.height * scale)
+      })
+      y += cellH + gap
+    }
   }
 
   // Footer — brand line + page numbers on every page, added last so the

@@ -31,6 +31,8 @@ export const TABS = [
   // Bank reconciliation lives under Finance. It is the same screen that is also listed in Reports.
   { id: 'reconciliation', label: 'Reconciliation', roles: ['admin', 'cxo'] },
   { id: 'projects', label: 'Projects', roles: ['admin', 'cxo'] },
+  // Daily progress reports, one per project per day. A Supervisor sees their linked projects only.
+  { id: 'dpr', label: 'Daily reports', roles: null },
   { id: 'hr', label: 'HR', roles: ['admin', 'cxo'] },
   { id: 'reports', label: 'Reports', roles: ['admin', 'cxo'] },
   // Settings itself is visible to both — AdminPage gates "Additional
@@ -68,7 +70,7 @@ export const MODULES: readonly NavModule[] = [
   { id: 'finance', label: 'Finance', tabs: ['loans', 'capital', 'transfers', 'reconciliation'] },
   { id: 'team', label: 'Team', tabs: ['hr', 'calendar', 'supervisor'] },
   // Everything linked to one project in one place: billing, budget, expenses, purchases, invoices, crew and trips.
-  { id: 'projects', label: 'Projects', tabs: ['projects'] },
+  { id: 'projects', label: 'Projects', tabs: ['projects', 'dpr'] },
   { id: 'reports', label: 'Reports', tabs: ['reports'] },
   { id: 'settings', label: 'Settings', tabs: ['admin'] },
 ]
@@ -79,6 +81,7 @@ const SUB_TAB_LABEL: Partial<Record<TabId, string>> = {
   approvals: 'Approvals',
   supervisor: 'Enter for a supervisor',
   projects: 'Projects',
+  dpr: 'Daily reports',
   records: 'My records',
   purchases: 'Purchases',
   vendor: 'Vendors',
@@ -112,9 +115,9 @@ export function moduleOfTab(tab: TabId, role: NavRole | undefined): (NavModule &
   return modulesFor(role).find((m) => m.tabs.includes(tab) || (m.also ?? []).includes(tab)) ?? null
 }
 
-// A Supervisor's menu: Expenses (their claims and their own records) and Team (the calendar). A Supervisor's Expenses tab only ever
+// A Supervisor's menu: Expenses (their claims and their own records), Team (the calendar) and Daily report. A Supervisor's Expenses tab only ever
 // shows Project claims and advance requests, so it is called "Claims & Advances".
-export const SUPERVISOR_MODULE_LABEL: Partial<Record<ModuleId, string>> = { expenses: 'Claims & Advances' }
+export const SUPERVISOR_MODULE_LABEL: Partial<Record<ModuleId, string>> = { expenses: 'Claims & Advances', projects: 'Daily report' }
 
 // The Expenses tab's three flows, merged behind one cost-center switcher in
 // its header — was three separate tabs (Admin / Trips / Project) before

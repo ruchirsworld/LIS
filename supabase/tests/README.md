@@ -18,6 +18,7 @@ you want to check. A passing file ends with an error whose message starts
 | `other_receipts.sql` | Money received for other reasons posts to the bank or cash; a returned deposit credits Security Deposits and everything else credits Other Income; bad input is refused. |
 | `transfers_posting.sql` | A transfer posts both sides, an edit posts it again once, a delete takes its entry out, and a supervisor cannot read loans. |
 | `access_rules.sql` | A supervisor cannot read the books, approve reimbursements or call the posting helpers; unique numbers and non-negative amounts are enforced. |
+| `dpr.sql` | Daily reports: a supervisor cannot read or write another project's reports or photos, can only write today and two days back, cannot delete or change work items; CXO cannot delete; the public sees nothing; the books are untouched. |
 
 Run them against a staging project first, and against production after every
 migration that touches posting, policies or function permissions.
